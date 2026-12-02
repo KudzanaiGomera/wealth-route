@@ -1,6 +1,6 @@
 {
   "name": "wealth-route",
-  "version": "3.4.0",
+  "version": "3.4.1",
   "scripts": {
     "build": "node scripts/check-app.js --prepare",
     "test": "node scripts/check-app.js",

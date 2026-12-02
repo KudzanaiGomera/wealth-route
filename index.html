@@ -942,7 +942,35 @@ h3 { font-size: 0.95rem; font-weight: 600; margin: 1rem 0 0.5rem; }
 .payday-preview { margin: 0; font-size: 0.8rem; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
 .payday-status { margin: 0.65rem 0 0; font-size: 0.8rem; color: var(--muted); }
 .income-payday { max-width: 36rem; margin-bottom: 1.25rem; }
+.income-cycle-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.85rem;
+  max-width: 70rem;
+  margin: 0.75rem auto 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  border-radius: 16px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, var(--panel)), var(--panel) 72%);
+  box-shadow: var(--shadow);
+}
+.income-cycle-note-icon { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; border-radius: 12px; color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, var(--panel)); }
+.income-cycle-note-icon svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.income-cycle-note-content { min-width: 0; }
+.income-cycle-note-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+.income-cycle-note-label { color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.income-cycle-note-dates { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.45rem; font-size: 0.94rem; font-variant-numeric: tabular-nums; }
+.income-cycle-note-dates span { color: var(--muted); font-size: 0.9rem; font-weight: 500; }
+.income-cycle-note-copy { max-width: 80ch; margin: 0.4rem 0 0; color: var(--muted); font-size: 0.84rem; line-height: 1.5; overflow-wrap: anywhere; }
+.income-cycle-note-copy strong { color: var(--text); }
+.income-cycle-note-savings { margin-top: 0.25rem; font-size: 0.78rem; }
 @media (max-width: 420px) { .payday-receipt { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) {
+  .income-cycle-note { gap: 0.7rem; padding: 0.85rem; border-radius: 14px; }
+  .income-cycle-note-icon { width: 2.35rem; height: 2.35rem; border-radius: 10px; }
+  .income-cycle-note-dates { font-size: 0.88rem; }
+}
   .budget-card-body { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 0.85rem; }
 .budget-card .hero-value { display: block; font: 500 2rem/1.2 var(--font-serif); margin-top: 0.3rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .budget-card .hero-value.negative { color: var(--danger); }
@@ -2043,23 +2071,51 @@ button.danger { background: var(--danger); color: var(--accent-contrast); }
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(1rem + env(safe-area-inset-bottom));
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
   z-index: 60;
-  display: flex;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.75rem;
-  max-width: calc(100vw - 1.5rem);
-  padding: 0.65rem 0.75rem 0.65rem 1rem;
-  background: var(--panel);
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
-  border-radius: 12px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.18);
-  font-size: 0.9rem;
+  gap: 0.9rem;
+  width: min(46rem, calc(100vw - 2rem));
+  padding: 1rem;
+  color: var(--text);
+  background: color-mix(in srgb, var(--panel) 96%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--border));
+  border-radius: 18px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(18px);
+  animation: update-banner-enter 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-.update-banner button { white-space: nowrap; }
-.update-banner .update-banner-close { background: none; border: 0; color: var(--muted); font-size: 1.2rem; padding: 0 0.3rem; cursor: pointer; }
-.update-banner span { min-width: 0; line-height: 1.35; }
-.update-banner strong { color: var(--accent); }
+.update-banner-icon { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border)); border-radius: 14px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.update-banner-icon svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.update-banner-copy { display: grid; gap: 0.15rem; min-width: 0; }
+.update-banner-kicker { color: var(--accent); font-size: 0.7rem; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; }
+.update-banner-title { font-size: 0.96rem; line-height: 1.3; overflow-wrap: anywhere; }
+.update-banner-summary { color: var(--muted); font-size: 0.82rem; line-height: 1.45; overflow-wrap: anywhere; }
+.update-banner-actions { display: flex; align-items: center; gap: 0.5rem; }
+.update-banner-refresh, .update-banner-dismiss { min-height: 44px; border-radius: 11px; cursor: pointer; }
+.update-banner-refresh { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.55rem 0.85rem; border: 1px solid transparent; color: var(--accent-contrast); background: var(--accent); font: inherit; font-size: 0.84rem; font-weight: 700; white-space: nowrap; }
+.update-banner-refresh:hover:not(:disabled) { filter: brightness(1.06); }
+.update-banner-refresh svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.update-banner-dismiss { display: grid; place-items: center; width: 44px; padding: 0; border: 1px solid var(--border); color: var(--muted); background: var(--panel-alt); }
+.update-banner-dismiss:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.update-banner-dismiss svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.update-banner button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@keyframes update-banner-enter { from { opacity: 0; transform: translate(-50%, 0.6rem); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (max-width: 760px) {
+  .update-banner { left: max(0.75rem, env(safe-area-inset-left)); right: max(0.75rem, env(safe-area-inset-right)); bottom: calc(5.5rem + env(safe-area-inset-bottom)); width: auto; transform: none; grid-template-columns: auto minmax(0, 1fr); gap: 0.7rem 0.8rem; padding: 0.85rem; animation-name: update-banner-enter-mobile; }
+  .update-banner-actions { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 44px; }
+  .update-banner-refresh { width: 100%; }
+}
+@media (max-width: 380px) {
+  .update-banner { left: max(0.5rem, env(safe-area-inset-left)); right: max(0.5rem, env(safe-area-inset-right)); gap: 0.6rem; padding: 0.75rem; border-radius: 15px; }
+  .update-banner-icon { width: 2.5rem; height: 2.5rem; border-radius: 12px; }
+  .update-banner-summary { font-size: 0.78rem; }
+}
+@media (prefers-reduced-motion: reduce) { .update-banner { animation: none; } }
+@keyframes update-banner-enter-mobile { from { opacity: 0; transform: translateY(0.6rem); } to { opacity: 1; transform: translateY(0); } }
 
 /* ---------- Dashboard: debt-free + bills ---------- */
 .dashboard-insights-grid { grid-area: insights; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; margin: 0; }
@@ -2261,7 +2317,6 @@ html.pull-refresh-enabled, html.pull-refresh-enabled body { overscroll-behavior-
   .mobile-nav small { font-size: 0.75rem; line-height: 1.15; }
   .mobile-nav a:focus-visible, .mobile-nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .toast-stack { bottom: calc(5rem + env(safe-area-inset-bottom)); }
-  .update-banner { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
   .position-summary-grid { grid-template-columns: 1fr; grid-template-areas: "position" "actions" "insights" "allocation" "annual"; }
   .quick-setup-heading { flex-direction: column; gap: 0.3rem; }
   .quick-setup-steps { grid-template-columns: minmax(0, 1fr); }
@@ -6321,7 +6376,7 @@ WR.ui = WR.ui || {};
           <span id="notification-count" class="notification-count" hidden></span>
         </a>
         <a id="settings-shortcut" class="assistant-shortcut settings-shortcut" href="#/settings" data-hash="#/settings" aria-label="Settings" title="Settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-2.6V20a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L7.6 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 6.4 14H6.2v-2.6h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1L9.4 6.6l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V5h2.6v.4a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 8.4l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2V14H21a1.7 1.7 0 0 0-1.6 1Z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg>
         </a>
         <div class="nav-controls">
           <button id="nav-toggle-btn" class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open navigation">
@@ -7885,6 +7940,10 @@ WR.ui = WR.ui || {};
     WR.ui._incomeYear = year;
     const summaryMonth = month;
     const defaultStartMonth = month;
+    const cycleDates = WR.ui.payCycleDates(month, profile, cycles);
+    const formatCycleDate = (date) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    const cycleStart = WR.ui.escapeText(formatCycleDate(cycleDates.start));
+    const cycleEnd = WR.ui.escapeText(formatCycleDate(cycleDates.endExclusive));
     const snapshot = await WR.ui.buildSnapshot(month);
     const saved = snapshot.paydayRecord || cycles.find(cycle => cycle.month === month) || {};
     const active = incomes.filter(source => Number(source.year || year) === year && WR.ui.isActiveForMonth(source, month));
@@ -7922,7 +7981,19 @@ WR.ui = WR.ui || {};
         <thead><tr><th>Source</th><th>Amount (${profile.baseCurrency})</th><th>Frequency</th><th>Start month</th><th>End month</th><th>Advance</th><th>Savings taken</th><th></th></tr></thead>
         <tbody>${rows || '<tr><td colspan="8" class="empty">No income sources.</td></tr>'}</tbody>
       </table>
-      <p class="fine-print"><strong>Advance</strong> reduces the amount available at that payday. <strong>Savings taken</strong> reduces the spending budget, not income, and does not transfer money to a savings pot.</p>
+      <aside class="income-cycle-note" aria-label="Pay cycle guidance">
+        <span class="income-cycle-note-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 15h.01M12 15h.01M16 15h.01"/></svg>
+        </span>
+        <div class="income-cycle-note-content">
+          <div class="income-cycle-note-heading">
+            <span class="income-cycle-note-label">Selected cycle</span>
+            <div class="income-cycle-note-dates"><strong>${cycleStart}</strong><span aria-hidden="true">&rarr;</span><strong>${cycleEnd}</strong></div>
+          </div>
+          <p class="income-cycle-note-copy"><strong>Advance</strong> here reduces the first payday shown. Advances taken after it are deducted from the next cycle.</p>
+          <p class="income-cycle-note-copy income-cycle-note-savings"><strong>Savings taken</strong> lowers your spending budget; it does not transfer money to savings.</p>
+        </div>
+      </aside>
 
       <h3>Add income source</h3>
       <form id="income-add-form" class="inline-form">
@@ -11298,7 +11369,7 @@ window.WR = window.WR || {};
 WR.ui = WR.ui || {};
 
 (function () {
-  const APP_VERSION = '3.4.0';
+  const APP_VERSION = '3.4.1';
 
   function hardConfirm(actionLabel) {
     return new Promise((resolve) => {
@@ -13940,9 +14011,9 @@ WR.ui.startTutorial = startTutorial;
 WR.ui.closeTutorial = closeTutorial;
 
 const APP_RELEASE = {
-  version: '3.4.0',
-  title: 'WealthRoute 3.4.0',
-  summary: 'Payday budgets now remain on confirmed salary, Add funds opens in a popup, and Ask AI, Notifications and Settings are accessible from the top navigation.',
+  version: '3.4.1',
+  title: 'WealthRoute 3.4.1',
+  summary: 'Income now explains pay-cycle advances and savings. Settings and update prompts have a refreshed design.',
 };
 
 async function ensureReleaseNotification() {
@@ -14011,10 +14082,26 @@ function showUpdateBanner() {
   banner.id = 'update-banner';
   banner.className = 'update-banner';
   banner.setAttribute('role', 'status');
+  banner.setAttribute('aria-live', 'polite');
+  banner.setAttribute('aria-atomic', 'true');
   WR.ui.setHTML(banner, `
-    <span><strong>${WR.ui.escapeText(APP_RELEASE.title)}</strong> is available — ${WR.ui.escapeText(APP_RELEASE.summary)}</span>
-    <button type="button" id="update-banner-refresh">Refresh now</button>
-    <button type="button" id="update-banner-dismiss" class="update-banner-close" aria-label="Dismiss">×</button>
+    <span class="update-banner-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M20 7v5h-5"/><path d="M4.93 19A9 9 0 0 1 4 5"/><path d="M19.07 5A9 9 0 0 1 20 19"/><path d="m15 7 5 5"/></svg>
+    </span>
+    <div class="update-banner-copy">
+      <span class="update-banner-kicker">Update available</span>
+      <strong class="update-banner-title">${WR.ui.escapeText(APP_RELEASE.title)}</strong>
+      <span class="update-banner-summary">${WR.ui.escapeText(APP_RELEASE.summary)}</span>
+    </div>
+    <div class="update-banner-actions">
+      <button type="button" id="update-banner-refresh" class="update-banner-refresh">
+        <span>Refresh now</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+      </button>
+      <button type="button" id="update-banner-dismiss" class="update-banner-dismiss" aria-label="Dismiss update notice">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
+      </button>
+    </div>
   `);
   document.body.appendChild(banner);
   document.getElementById('update-banner-refresh').addEventListener('click', async (event) => {

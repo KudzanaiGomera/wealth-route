@@ -86,7 +86,7 @@ assert.throws(() => usernameContext.normalizeUsername('name\nwith newline'), /Us
 assert.throws(() => usernameContext.normalizeUsername('a'.repeat(31)), /Username must be 3-30 characters/);
 
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
-assert.match(serviceWorkerSource, /wealthroute-shell-v214/);
+assert.match(serviceWorkerSource, /wealthroute-shell-v215/);
 assert.match(html, /\.position-card::before\s*\{[\s\S]*?repeating-radial-gradient/);
 assert.match(html, /\.position-card\s*\{[\s\S]*?color-mix\(in srgb, var\(--accent\)/);
 assert.match(serviceWorkerSource, /notificationclick/);
@@ -629,6 +629,9 @@ async function checkEmailPasswordSignupDefaultsUsername() {
 checkEmailPasswordSignupDefaultsUsername().catch(error => { console.error(error); process.exitCode = 1; });
 assert.doesNotMatch(functions.get('renderShell'), /nav-refresh-app|Refresh app &amp; clear cache/, 'Users must not see a manual cache-clear action in navigation.');
 assert.match(functions.get('showUpdateBanner'), /WR\.ui\.refreshAppAndClearCache\(\)/, 'The update banner must use the cache-clearing refresh action.');
+assert.match(functions.get('showUpdateBanner'), /class="update-banner-icon"/);
+assert.match(functions.get('showUpdateBanner'), /class="update-banner-actions"/);
+assert.match(functions.get('showUpdateBanner'), /aria-label="Dismiss update notice"/);
 async function checkAppRefreshCacheScope() {
   const deleted = [];
   let reloadedUrl;
@@ -1654,8 +1657,8 @@ function checkVisibility() {
   const restricted = dashboard();
   assert.doesNotThrow(() => restricted.button.events.click());
   assert.equal(restricted.amount.childNodes[0].textContent, '****');
-  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).version, '3.4.0');
-  assert.ok(html.includes("const APP_VERSION = '3.4.0'"));
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).version, '3.4.1');
+  assert.ok(html.includes("const APP_VERSION = '3.4.1'"));
   console.log('Balance masking/restoration, per-account preferences, unavailable storage, password visibility, and version checks passed.');
 }
 checkVisibility();
@@ -2694,6 +2697,11 @@ async function checkPaydayBudget() {
   await paydayContext.renderIncome({ querySelector: () => ({ addEventListener() {} }), querySelectorAll: () => [] });
   assert.ok(paydayMarkup.includes('id="income-total">ZAR 8000.00'));
   assert.ok(paydayMarkup.includes('<th>Advance</th><th>Savings taken</th>'));
+  const expectedCycleStart = new Date('2026-09-25T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const expectedCycleEnd = new Date('2026-10-25T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  assert.ok(paydayMarkup.includes('class="income-cycle-note"'));
+  assert.ok(paydayMarkup.includes(`<strong>${expectedCycleStart}</strong><span aria-hidden="true">&rarr;</span><strong>${expectedCycleEnd}</strong>`));
+  assert.ok(paydayMarkup.includes('Advances taken after it are deducted from the next cycle'));
   assert.ok(!paydayMarkup.includes('<h2>Buffer</h2>'));
   assert.ok(!paydayMarkup.includes('id="income-buffer-opening-form"'));
   assert.ok(!paydayMarkup.includes('id="income-buffer-funds-form"'));
