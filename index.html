@@ -325,6 +325,12 @@ button, a, input, select, textarea {
   box-shadow: none !important;
   transition: background-color 99999s ease-out 0s;
 }
+#auth-email-input:autofill,
+#auth-password-input:-webkit-autofill:focus {
+ -webkit-text-fill-color: var(--text);
+ -webkit-box-shadow: 0 0 0 1000px var(--panel) inset;
+ box-shadow: 0 0 0 1000px var(--panel) inset;
+}
 .auth-input-shell:focus-within, .password-field:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .auth-form button[type="submit"] {
   height: 3rem;
@@ -634,6 +640,8 @@ button, a, input, select, textarea {
 .assistant-shortcut.active { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: color-mix(in srgb, var(--accent) 9%, var(--panel)); }
 .notification-shortcut { position: relative; }
 .notification-shortcut svg { width: 19px; height: 19px; }
+.topbar #notification-shortcut + #settings-shortcut { margin-left: -0.25rem; }
+.settings-shortcut svg { width: 19px; height: 19px; }
 .notification-count {
   position: absolute;
   top: -0.28rem;
@@ -1747,6 +1755,9 @@ h3 { font-size: 0.95rem; font-weight: 600; margin: 1rem 0 0.5rem; }
 .spending-funds .funding-entry-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) auto; align-items: end; gap: 0.75rem; }
 .funding-entry-form label { display: grid; gap: 0.4rem; min-width: 0; color: var(--muted); font-size: 0.82rem; }
 .funding-entry-form input { width: 100%; min-width: 0; min-height: 44px; }
+.app-sheet .funding-entry-form { grid-template-columns: minmax(0, 1fr); }
+.funding-sheet-actions { display: flex; justify-content: flex-end; margin-top: 0.25rem; }
+.funding-sheet-actions button { min-height: 44px; }
 .spending-funds .stat-grid { gap: 0; margin-top: 0.5rem; }
 .spending-funds .stat { border: 0; border-radius: 0; background: transparent; padding: 0.75rem 1rem 0.75rem 0; box-shadow: none; }
 @media (max-width: 680px) {
@@ -2047,6 +2058,8 @@ button.danger { background: var(--danger); color: var(--accent-contrast); }
 }
 .update-banner button { white-space: nowrap; }
 .update-banner .update-banner-close { background: none; border: 0; color: var(--muted); font-size: 1.2rem; padding: 0 0.3rem; cursor: pointer; }
+.update-banner span { min-width: 0; line-height: 1.35; }
+.update-banner strong { color: var(--accent); }
 
 /* ---------- Dashboard: debt-free + bills ---------- */
 .dashboard-insights-grid { grid-area: insights; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; margin: 0; }
@@ -2236,6 +2249,7 @@ html.pull-refresh-enabled, html.pull-refresh-enabled body { overscroll-behavior-
   .topbar .nav-controls { display: none; }
   .topbar #ask-ai-shortcut { order: 2; margin-left: auto; width: 44px; height: 44px; }
   .topbar #notification-shortcut { order: 3; margin-left: 0; width: 44px; height: 44px; }
+  .topbar #settings-shortcut { order: 4; margin-left: 0; width: 44px; height: 44px; }
   #nav a.in-mobile-nav { display: none; }
   .mobile-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; padding: 0.3rem max(0.3rem, env(safe-area-inset-right)) calc(0.3rem + env(safe-area-inset-bottom)) max(0.3rem, env(safe-area-inset-left)); gap: 0.2rem; background: var(--panel); border: 1px solid var(--border); border-bottom: 0; border-radius: 0; box-shadow: 0 -8px 24px rgba(0,0,0,0.14); }
   :root[data-editing="true"] .mobile-nav { display: none; }
@@ -2321,8 +2335,9 @@ html.pull-refresh-enabled, html.pull-refresh-enabled body { overscroll-behavior-
   .topbar .nav-account { order: 0; margin-left: 0; }
   .topbar #ask-ai-shortcut { order: 4; margin-left: auto; }
   .topbar #notification-shortcut { order: 5; margin-left: 0; }
-  .topbar .nav-controls { order: 6; margin-left: 0; }
-  .topbar .nav-toggle, .topbar .assistant-shortcut, .topbar .notification-shortcut { width: 40px; height: 40px; }
+  .topbar #settings-shortcut { order: 6; margin-left: 0; }
+  .topbar .nav-controls { order: 7; margin-left: 0; }
+  .topbar .nav-toggle, .topbar .assistant-shortcut, .topbar .notification-shortcut, .topbar .settings-shortcut { width: 40px; height: 40px; }
   /* Same links are already on the horizontal bar at this width, so hide the
      duplicate entries in the dropdown; mobile (no horizontal bar) still needs them. */
   #nav a.in-horizontal-nav { display: none; }
@@ -5117,6 +5132,10 @@ WR.ui = WR.ui || {};
   function currentBudgetMonth(date = new Date(), payday = WR.ui._paydayProfile || 25, cycles = WR.ui._paydayCycles || []) {
     const today = currentMonthKey(date) + '-' + String(date.getDate()).padStart(2, '0');
     const candidates = [-1, 0, 1, 2].map(offset => currentMonthKey(new Date(date.getFullYear(), date.getMonth() + offset, 1)));
+    const latestConfirmed = cycles
+      .filter(cycle => cycle.confirmed && cycle.receivedDate)
+      .sort((left, right) => String(right.receivedDate || right.payDate).localeCompare(String(left.receivedDate || left.payDate)))[0];
+    if (latestConfirmed?.month) return latestConfirmed.month;
     return candidates.reverse().find(month => today >= payCycleDates(month, payday, cycles).start) || currentMonthKey(date);
   }
 
@@ -5170,7 +5189,7 @@ WR.ui = WR.ui || {};
     const carryOver = Math.round(((anchor ? Number(anchor.rolloverAvailable) || 0 : opening) + sum(counted.filter(item => item.date < dates.start && (!anchor || item.date >= anchor.payDate)))) * 100) / 100;
     const period = counted.filter(item => item.date >= dates.start && item.date < dates.endExclusive);
     const cycle = confirmed.find(item => item.month === month);
-    const funding = dates.start <= today ? Number(budgetAmount ?? (cycle ? calculatePayCycleFunding(cycle).budget : 0)) : 0;
+    const funding = dates.start <= today ? Number(budgetAmount ?? (cycle?.confirmed ? calculatePayCycleFunding(cycle).budget : 0)) : 0;
     const recordedAdded = sum(period.filter(item => item.kind === 'add'));
     const added = Math.max(0, Math.round((recordedAdded + (Number(cycle?.extraFundsAdjustment) || 0)) * 100) / 100);
     const spent = -sum(period.filter(item => item.kind === 'spend'));
@@ -5181,7 +5200,14 @@ WR.ui = WR.ui || {};
 
   async function ensurePaydayRollover(data, month, today = new Date().toISOString().slice(0, 10), receipt = null) {
     const existing = data.cycles.find(cycle => cycle.month === month);
-    if (!receipt && (existing?.rolloverApplied || month !== WR.ui.currentBudgetMonth(new Date(`${today}T12:00:00`), data.profile, data.cycles))) return existing;
+    if (!receipt && existing?.rolloverApplied) return existing;
+    if (!receipt) {
+      const date = new Date(`${today}T12:00:00`);
+      const todayKey = `${today.slice(0, 7)}-${today.slice(8, 10)}`;
+      const candidates = [-1, 0, 1, 2].map(offset => WR.ui.currentMonthKey(new Date(date.getFullYear(), date.getMonth() + offset, 1)));
+      const scheduledMonth = candidates.reverse().find(candidate => todayKey >= WR.ui.payCycleDates(candidate, data.profile, data.cycles).start) || WR.ui.currentMonthKey(date);
+      if (month !== scheduledMonth) return existing;
+    }
     const payDate = receipt?.date || WR.ui.payCycleDates(month, data.profile, data.cycles).start;
     const boundaryCycles = receipt ? data.cycles.filter(cycle => cycle.month !== month).concat({ ...existing, month, payDate }) : data.cycles;
     const carryOver = WR.ui.calculatePayCycleBudget(data.accounts, data.transactions, boundaryCycles, data.advances, month, data.profile, today).carryOver;
@@ -5212,7 +5238,7 @@ WR.ui = WR.ui || {};
       const profileSnapshot = await transaction.get(profileRef);
       const profile = profileSnapshot.exists() ? profileSnapshot.data() : data.profile;
       const next = {
-        ...defaults, ...old, confirmed: true, rolloverApplied: true,
+        ...defaults, ...old, confirmed: !!receipt || !!old.confirmed, rolloverApplied: true,
         receivedDate: old.receivedDate || '',
         rolloverAvailable: Math.round(carryOver * 100) / 100,
         rolloverSourceMonth: WR.ui.previousMonthKey(month),
@@ -5359,7 +5385,7 @@ WR.ui = WR.ui || {};
 
     const applyPaydayIncome = (lines, monthId) => {
       const cycle = payCycles.find(item => item.month === monthId);
-      if (!cycle) return lines;
+      if (!cycle?.confirmed) return lines;
       const result = Number.isFinite(Number(cycle.expectedIncome))
         ? lines.filter(item => item.type !== 'income').concat({ type: 'income', name: 'Expected payday income', actualAmount: Number(cycle.expectedIncome), budgetAmount: Number(cycle.expectedIncome) })
         : lines.slice();
@@ -5404,8 +5430,15 @@ WR.ui = WR.ui || {};
       ? Number(paydayRecord.debtAmount)
       : calculatedDebtPayments;
     const cashflow = F.calculateCashFlowSummary(budgetLines, minimumDebtPayments);
-    const paydayFunding = calculatePayCycleFunding({ expectedIncome: recurringIncomeLines.reduce((sum, line) => sum + line.actualAmount, 0), fixedAmount: cashflow.fixedExpenses, variableAmount: cashflow.variableExpenses, debtAmount: minimumDebtPayments, allocations: [], ...paydayRecord });
-    if (paydayRecord) cashflow.availableSurplus = paydayFunding.baseBudget;
+    const paydayFunding = calculatePayCycleFunding({
+      expectedIncome: recurringIncomeLines.reduce((sum, line) => sum + line.actualAmount, 0),
+      fixedAmount: cashflow.fixedExpenses,
+      variableAmount: cashflow.variableExpenses,
+      debtAmount: minimumDebtPayments,
+      allocations: [],
+      ...(paydayRecord?.confirmed ? paydayRecord : {}),
+    });
+    if (paydayRecord?.confirmed) cashflow.availableSurplus = paydayFunding.baseBudget;
     const prevCashflow = F.calculateCashFlowSummary(prevBudgetLines, F.calculateMonthDebtPayments(debts, debtPayments, prevMonth, exchangeRates, profile.baseCurrency));
     const surplusDelta = prevBudgetLines.length > 0 ? cashflow.monthlySurplus - prevCashflow.monthlySurplus : null;
     const split = F.calculateEssentialVsDiscretionary(budgetLines, expenseCategories);
@@ -5985,7 +6018,6 @@ WR.ui = WR.ui || {};
 
   const INSIGHT_NAV_ITEMS = [
     { hash: '#/reports', label: 'Reports' },
-    { hash: '#/assistant', label: 'Ask AI' },
   ];
 
   const NOTIFICATIONS_NAV_ITEM = { hash: '#/notifications', label: 'Notifications' };
@@ -6253,8 +6285,6 @@ WR.ui = WR.ui || {};
       ${navSection('Money', MONEY_NAV_ITEMS)}
       ${navSection('Planning', PLANNING_NAV_ITEMS)}
       ${navSection('Insights', INSIGHT_NAV_ITEMS)}
-      ${navLink(NOTIFICATIONS_NAV_ITEM)}
-      ${navLink(SETTINGS_NAV_ITEM)}
       <div class="nav-divider"></div>
       <a href="${SUPPORT_WHATSAPP_URL}" target="_blank" rel="noopener noreferrer" class="nav-support-link">
         <svg class="nav-support-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2Z"/></svg>
@@ -6289,6 +6319,9 @@ WR.ui = WR.ui || {};
         <a id="notification-shortcut" class="assistant-shortcut notification-shortcut" href="#/notifications" data-hash="#/notifications" aria-label="Notifications" title="Notifications">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
           <span id="notification-count" class="notification-count" hidden></span>
+        </a>
+        <a id="settings-shortcut" class="assistant-shortcut settings-shortcut" href="#/settings" data-hash="#/settings" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-2.6V20a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L7.6 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 6.4 14H6.2v-2.6h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1L9.4 6.6l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V5h2.6v.4a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 8.4l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2V14H21a1.7 1.7 0 0 0-1.6 1Z"/></svg>
         </a>
         <div class="nav-controls">
           <button id="nav-toggle-btn" class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open navigation">
@@ -7612,22 +7645,13 @@ WR.ui = WR.ui || {};
     const availableBuffer = Math.max(0, budget.carryOver);
     const allocated = Number(cycle.bufferAmount) || 0;
     return `<section class="spending-funds" aria-labelledby="spending-funds-heading">
-      <header class="spending-budget-heading"><h2 id="spending-funds-heading">Spending budget</h2><button type="button" id="spending-funds-toggle" class="spending-add-funds" aria-expanded="false" aria-controls="spending-funds-entry" ${active ? '' : 'disabled'}><span aria-hidden="true">+</span> Add funds</button></header>
+      <header class="spending-budget-heading"><h2 id="spending-funds-heading">Spending budget</h2><button type="button" id="spending-funds-toggle" class="spending-add-funds" ${active ? '' : 'disabled'}><span aria-hidden="true">+</span> Add funds</button></header>
       <dl class="spending-budget-summary">
         <div><dt>Total budget</dt><dd>${money(budget.available)}</dd></div>
         <div><dt>Spent</dt><dd>${money(budget.spent)}</dd></div>
         <div class="budget-remaining ${budget.remaining < 0 ? 'over-budget' : ''}"><dt>${budget.remaining < 0 ? 'Over budget by' : 'Left to spend'}</dt><dd>${money(Math.abs(budget.remaining))}</dd></div>
       </dl>
       <div class="day-category-meter" role="progressbar" aria-label="Budget remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(budget.remainingPct)}"><span style="--share: ${budget.remainingPct}%"></span></div>
-      <div id="spending-funds-entry" hidden>
-        <p class="fine-print">Money already available, not new earnings. Record savings withdrawals on Savings first. Adding funds here does not change savings or emergency balances.</p>
-        <form id="spending-funds-form" class="inline-form funding-entry-form">
-          <label>Date<input name="date" type="date" value="${escape(date)}" min="${dates.start}" max="${today < dates.endExclusive ? today : new Date(Date.parse(`${dates.endExclusive}T12:00:00Z`) - 86400000).toISOString().slice(0, 10)}" ${active ? '' : 'disabled'} required></label>
-          <label>Source<input name="description" placeholder="Existing cash or recorded withdrawal" ${active ? '' : 'disabled'} required></label>
-          <label>Amount (${escape(profile.baseCurrency)})<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" ${active ? '' : 'disabled'} required></label>
-          <button type="submit" ${active ? '' : 'disabled'}>Add funds</button>
-        </form>
-      </div>
       <details class="day-disclosure spending-budget-breakdown"><summary>Budget breakdown</summary>
       <div class="stat-grid">
         <div class="stat base-budget-stat"><div class="base-budget-heading"><span class="stat-label">Base spending budget</span><strong class="stat-value">${money(funding.baseBudget)}</strong></div><details class="card-edit base-budget-edit"><summary>Edit amount</summary><form id="spending-base-budget-form" class="card-edit-form base-budget-edit-form"><label for="base-budget-amount">New base budget</label><div class="base-budget-input-wrap"><input id="base-budget-amount" name="amount" type="number" inputmode="decimal" min="0" step="0.01" value="${escape(funding.baseBudget)}" ${active ? '' : 'disabled'} required></div><p class="fine-print span-2">Only this cycle’s budget changes. Your income, savings, expenses and debt records stay untouched.</p><div class="card-edit-actions span-2"><button type="submit" ${active ? '' : 'disabled'}>Save budget</button></div></form></details></div>
@@ -7656,17 +7680,31 @@ WR.ui = WR.ui || {};
   function bindSpendingFunds(container, snapshot, afterSave) {
     const month = snapshot.month;
     const toggle = container.querySelector('#spending-funds-toggle');
-    const entry = container.querySelector('#spending-funds-entry');
     toggle.addEventListener('click', () => {
-      entry.hidden = !entry.hidden;
-      toggle.setAttribute('aria-expanded', String(!entry.hidden));
-      if (!entry.hidden) entry.querySelector('[name="amount"]').focus();
-    });
-    entry.addEventListener('keydown', event => {
-      if (event.key !== 'Escape') return;
-      entry.hidden = true;
-      toggle.setAttribute('aria-expanded', 'false');
-      toggle.focus();
+      WR.ui.openAppSheet('add-funds-sheet', 'Add funds', (body, dismiss) => {
+        const profile = snapshot.profile;
+        const dates = WR.ui.payCycleDates(month);
+        const today = new Date().toISOString().slice(0, 10);
+        const date = today >= dates.start && today < dates.endExclusive ? today : dates.start;
+        const maxDate = today < dates.endExclusive ? today : new Date(Date.parse(`${dates.endExclusive}T12:00:00Z`) - 86400000).toISOString().slice(0, 10);
+        WR.ui.setHTML(body, `
+          <p class="fine-print">Money already available, not new earnings. Record savings withdrawals on Savings first. Adding funds here does not change savings or emergency balances.</p>
+          <form id="spending-funds-form" class="inline-form funding-entry-form">
+            <label>Date<input name="date" type="date" value="${WR.ui.escapeText(date)}" min="${dates.start}" max="${maxDate}" required></label>
+            <label>Source<input name="description" placeholder="Existing cash or recorded withdrawal" required></label>
+            <label>Amount (${WR.ui.escapeText(profile.baseCurrency)})<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+            <div class="funding-sheet-actions"><button type="submit">Add funds</button></div>
+          </form>
+        `);
+        const form = body.querySelector('#spending-funds-form');
+        WR.ui.bindReliableForm(form, formElement => {
+          const id = WR.models.newId();
+          return saveSpendingFunds(month, id, { date: formElement.elements.date.value, description: formElement.elements.description.value, amount: formElement.elements.amount.value });
+        }, async () => {
+          dismiss();
+          await WR.ui.reRenderCurrentRoute();
+        });
+      });
     });
     const bindForm = (form, save) => {
       form.dataset.draftScope = month;
@@ -7690,8 +7728,6 @@ WR.ui = WR.ui || {};
       return saveIncomeBudget(month, { extraFundsAdjustment: Math.round((amount - recordedAdded) * 100) / 100 });
     });
     bind('#spending-buffer-form', form => saveIncomeBudget(month, { bufferAmount: Number(form.elements.amount.value) }));
-    const id = WR.models.newId();
-    bind('#spending-funds-form', form => saveSpendingFunds(month, id, { date: form.elements.date.value, description: form.elements.description.value, amount: form.elements.amount.value }));
     container.querySelector('#spending-auto-buffer').addEventListener('change', async event => {
       const enabled = event.target.checked;
       try {
@@ -11262,7 +11298,7 @@ window.WR = window.WR || {};
 WR.ui = WR.ui || {};
 
 (function () {
-  const APP_VERSION = '3.3.0';
+  const APP_VERSION = '3.4.0';
 
   function hardConfirm(actionLabel) {
     return new Promise((resolve) => {
@@ -13903,6 +13939,29 @@ async function startTutorial(replay = false) {
 WR.ui.startTutorial = startTutorial;
 WR.ui.closeTutorial = closeTutorial;
 
+const APP_RELEASE = {
+  version: '3.4.0',
+  title: 'WealthRoute 3.4.0',
+  summary: 'Payday budgets now remain on confirmed salary, Add funds opens in a popup, and Ask AI, Notifications and Settings are accessible from the top navigation.',
+};
+
+async function ensureReleaseNotification() {
+  const user = WR.account.getCurrentUser();
+  if (!user) return;
+  const api = WR.account.getFirestoreApi();
+  const db = WR.account.getDb();
+  const id = `release-${APP_RELEASE.version}`;
+  const ref = api.doc(db, 'users', user.uid, 'notifications', id);
+  await api.setDoc(ref, {
+    id,
+    type: 'release',
+    title: APP_RELEASE.title,
+    message: APP_RELEASE.summary,
+    href: '#/settings',
+    createdAt: new Date().toISOString(),
+  }, { merge: true });
+}
+
 function bootApp() {
   if (!window.location.hash || window.location.hash === '#') {
     window.location.hash = '#/dashboard';
@@ -13910,6 +13969,7 @@ function bootApp() {
   resetViewportZoom();
   WR.ui.renderShell();
   WR.notifications.start();
+  ensureReleaseNotification().catch(error => console.warn('Could not add the release notification', error));
   WR.ui.initRouter();
   schedulePasskeyLock();
   WR.ui.startTutorial();
@@ -13952,7 +14012,7 @@ function showUpdateBanner() {
   banner.className = 'update-banner';
   banner.setAttribute('role', 'status');
   WR.ui.setHTML(banner, `
-    <span>A new version of WealthRoute is available.</span>
+    <span><strong>${WR.ui.escapeText(APP_RELEASE.title)}</strong> is available — ${WR.ui.escapeText(APP_RELEASE.summary)}</span>
     <button type="button" id="update-banner-refresh">Refresh now</button>
     <button type="button" id="update-banner-dismiss" class="update-banner-close" aria-label="Dismiss">×</button>
   `);

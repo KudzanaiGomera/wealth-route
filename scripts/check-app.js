@@ -86,18 +86,22 @@ assert.throws(() => usernameContext.normalizeUsername('name\nwith newline'), /Us
 assert.throws(() => usernameContext.normalizeUsername('a'.repeat(31)), /Username must be 3-30 characters/);
 
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
-assert.match(serviceWorkerSource, /wealthroute-shell-v213/);
+assert.match(serviceWorkerSource, /wealthroute-shell-v214/);
 assert.match(html, /\.position-card::before\s*\{[\s\S]*?repeating-radial-gradient/);
 assert.match(html, /\.position-card\s*\{[\s\S]*?color-mix\(in srgb, var\(--accent\)/);
 assert.match(serviceWorkerSource, /notificationclick/);
 assert.match(serviceWorkerSource, /addEventListener\('push'/);
 assert.match(html, /id="notification-shortcut"[^>]+href="#\/notifications"/);
+assert.match(html, /id="ask-ai-shortcut"[^>]+href="#\/assistant"/);
+assert.match(html, /id="settings-shortcut"[^>]+href="#\/settings"/);
 assert.match(html, /const MONEY_NAV_ITEMS = \[/);
 assert.match(html, /const PLANNING_NAV_ITEMS = \[/);
 assert.match(html, /const INSIGHT_NAV_ITEMS = \[/);
 assert.match(html, /const NAV_ITEMS = \[\.\.\.MONEY_NAV_ITEMS, \.\.\.PLANNING_NAV_ITEMS, \.\.\.INSIGHT_NAV_ITEMS, NOTIFICATIONS_NAV_ITEM, SETTINGS_NAV_ITEM\]/);
 assert.match(html, /const HORIZONTAL_NAV_HASHES = \['#\/dashboard', '#\/transactions', '#\/debts', '#\/savings', '#\/wealth'\]/);
-assert.match(html, /navSection\('Money', MONEY_NAV_ITEMS\)[\s\S]*navSection\('Planning', PLANNING_NAV_ITEMS\)[\s\S]*navSection\('Insights', INSIGHT_NAV_ITEMS\)[\s\S]*navLink\(NOTIFICATIONS_NAV_ITEM\)[\s\S]*navLink\(SETTINGS_NAV_ITEM\)[\s\S]*nav-divider/);
+assert.match(html, /navSection\('Money', MONEY_NAV_ITEMS\)[\s\S]*navSection\('Planning', PLANNING_NAV_ITEMS\)[\s\S]*navSection\('Insights', INSIGHT_NAV_ITEMS\)[\s\S]*nav-divider/);
+assert.ok(!functions.get('renderShell').includes('${navLink(NOTIFICATIONS_NAV_ITEM)}'));
+assert.ok(!functions.get('renderShell').includes('${navLink(SETTINGS_NAV_ITEM)}'));
 assert.match(html, /@media \(min-width: 901px\) \{[\s\S]*#nav \.nav-section-title,[\s\S]*#nav \.nav-divider \{ display: none; \}/);
 assert.ok(!functions.get('renderShell').includes('nav-wide-actions'));
 assert.match(functions.get('renderShell'), /id="nav-install"[\s\S]*id="nav-logout"/);
@@ -112,7 +116,7 @@ assert.match(html, /\.money-owed-paid-list \{[\s\S]*repeat\(auto-fit, minmax\(mi
 assert.ok(!html.includes('money-owed-paid-table'));
 assert.match(html, /@media \(max-width: 760px\) \{[\s\S]*\.money-owed-paid-list \{ grid-template-columns: minmax\(0, 1fr\); \}/);
 assert.match(html, /@media \(max-width: 520px\) \{[\s\S]*\.money-owed-paid-meta \{ grid-template-columns: minmax\(0, 1fr\);[\s\S]*\.money-owed-paid-actions \.link-btn \{ width: 100%; \}/);
-assert.match(html, /\.topbar #ask-ai-shortcut \{ order: 4;[\s\S]*\.topbar #notification-shortcut \{ order: 5;[\s\S]*\.topbar \.nav-controls \{ order: 6;/);
+assert.match(html, /\.topbar #ask-ai-shortcut \{ order: 4;[\s\S]*\.topbar #notification-shortcut \{ order: 5;[\s\S]*\.topbar #settings-shortcut \{ order: 6;[\s\S]*\.topbar \.nav-controls \{ order: 7;/);
 assert.match(html, /<summary>Use email and password<\/summary>/);
 const setupContext = {};
 setupContext.escapeText = value => String(value);
@@ -1650,8 +1654,8 @@ function checkVisibility() {
   const restricted = dashboard();
   assert.doesNotThrow(() => restricted.button.events.click());
   assert.equal(restricted.amount.childNodes[0].textContent, '****');
-  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).version, '3.3.0');
-  assert.ok(html.includes("const APP_VERSION = '3.3.0'"));
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).version, '3.4.0');
+  assert.ok(html.includes("const APP_VERSION = '3.4.0'"));
   console.log('Balance masking/restoration, per-account preferences, unavailable storage, password visibility, and version checks passed.');
 }
 checkVisibility();
@@ -2039,9 +2043,11 @@ checkBorrowingCorrections().catch(error => { console.error(error); process.exitC
 function checkNavigationLayout() {
   assert.match(html, /\.topbar #ask-ai-shortcut \{ order: 4; margin-left: auto; \}/);
   assert.match(html, /\.topbar #notification-shortcut \{ order: 5; margin-left: 0; \}/);
-  assert.match(html, /\.topbar \.nav-controls \{ order: 6; margin-left: 0; \}/);
+  assert.match(html, /\.topbar #settings-shortcut \{ order: 6; margin-left: 0; \}/);
+  assert.match(html, /\.topbar \.nav-controls \{ order: 7; margin-left: 0; \}/);
   assert.match(html, /\.topbar #ask-ai-shortcut \{ order: 2; margin-left: auto; width: 44px; height: 44px; \}/);
   assert.match(html, /\.topbar #notification-shortcut \{ order: 3; margin-left: 0; width: 44px; height: 44px; \}/);
+  assert.match(html, /\.topbar #settings-shortcut \{ order: 4; margin-left: 0; width: 44px; height: 44px; \}/);
   const classes = new Set(['nav-expanded', 'nav-measuring']);
   const topbar = {
     isConnected: true,
@@ -2413,6 +2419,32 @@ async function checkPaydayBudget() {
   assert.equal(documents.get(base + 'savingsPots/buffer').currentAmount, 100);
   await paydayContext.savePayAdvance('advance', {}, true);
   assert.equal(documents.get(base + 'payCycles/' + month).advanceAmount, 0);
+  paydayContext.WR.ui._paydayProfile = 25;
+  const advanceReceivedDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const futurePayday = new Date(today.getFullYear(), today.getMonth(), 25);
+  if (futurePayday <= today) futurePayday.setMonth(futurePayday.getMonth() + 1);
+  const futurePayDate = `${futurePayday.getFullYear()}-${String(futurePayday.getMonth() + 1).padStart(2, '0')}-${String(futurePayday.getDate()).padStart(2, '0')}`;
+  const futureBudgetMonth = paydayContext.currentMonthKey(new Date(futurePayday.getFullYear(), futurePayday.getMonth() + 1, 1));
+  const activeBudgetMonth = paydayContext.previousMonthKey(futureBudgetMonth);
+  await paydayContext.savePayAdvance('future-cycle-advance', { amount: 1200, receivedDate: advanceReceivedDate, payDate: futurePayDate });
+  const futureAdvanceCycle = documents.get(base + 'payCycles/' + futureBudgetMonth);
+  assert.equal(futureAdvanceCycle.advanceAmount, 1200);
+  assert.equal(futureAdvanceCycle.confirmed, false);
+  const activeCycle = { month: activeBudgetMonth, payDate: paydayContext.payCycleDates(activeBudgetMonth, 25, []).start, confirmed: true, receivedDate: advanceReceivedDate };
+  const mappedCycles = [activeCycle, futureAdvanceCycle];
+  const futureAdvance = documents.get(base + 'payAdvances/future-cycle-advance');
+  assert.equal(paydayContext.currentBudgetMonth(today, 25, mappedCycles), activeBudgetMonth);
+  const activeBudget = paydayContext.calculatePayCycleBudget([], [], mappedCycles, [futureAdvance], activeBudgetMonth, 25, advanceReceivedDate, 10000);
+  assert.equal(activeBudget.funding, 10000);
+  assert.equal(activeBudget.added, 1200);
+  assert.equal(paydayContext.calculatePayCycleBudget([], [], mappedCycles, [futureAdvance], futureBudgetMonth, 25, advanceReceivedDate, 10000).funding, 0);
+  const noAdvanceFunding = paydayContext.calculatePayCycleFunding({ expectedIncome: 10000, advanceAmount: 0, savingsAmount: 1000, fixedAmount: 1500, variableAmount: 500, debtAmount: 700 });
+  const advanceFunding = paydayContext.calculatePayCycleFunding({ expectedIncome: 10000, advanceAmount: 1200, savingsAmount: 1000, fixedAmount: 1500, variableAmount: 500, debtAmount: 700 });
+  assert.equal(noAdvanceFunding.salary, 10000);
+  assert.equal(noAdvanceFunding.budget, 6300);
+  assert.equal(advanceFunding.salary, 8800);
+  assert.equal(advanceFunding.budget, 5100);
+  await paydayContext.savePayAdvance('future-cycle-advance', {}, true);
   await assert.rejects(() => paydayContext.savePayCycle(month, { ...funding, allocations: [{ potId: 'missing', amount: 100 }], confirmed: true }), /no longer exists/);
   const futureMonth = paydayContext.currentBudgetMonth(new Date(today.getFullYear() + 1, today.getMonth(), 25));
   await assert.rejects(() => paydayContext.savePayCycle(futureMonth, { ...funding, confirmed: true }), /future payday/);
@@ -2457,9 +2489,12 @@ async function checkPaydayBudget() {
   documents.set(base + 'userProfile/profile', { id: 'profile', baseCurrency: 'ZAR', autoUseBuffer: false });
   const rolloverData = { profile: { id: 'profile', baseCurrency: 'ZAR' }, incomeSources: [{ id: 'roll-salary', year: 2026, amount: 10000, frequency: 'monthly' }], fixedExpenses: [], budgetLines: [], debts: [], exchangeRates: [], accounts: [], transactions: [{ date: '2026-10-24', kind: 'spend', amount: 2500 }, { date: '2026-10-25', kind: 'spend', amount: 999 }], cycles: [{ ...funding, month: '2026-10', payDate: '2026-09-25', confirmed: true }], advances: [] };
   assert.equal(await paydayContext.ensurePaydayRollover(rolloverData, '2026-11', '2026-10-24'), undefined);
+  documents.delete(base + 'payCycles/2026-11');
   const manualRollover = await paydayContext.ensurePaydayRollover(rolloverData, '2026-11', '2026-10-25');
   assert.equal(manualRollover.rolloverAvailable, 1500);
   assert.equal(manualRollover.bufferAmount, 0);
+  assert.equal(manualRollover.confirmed, false, 'Automatic rollover must remain planned until salary is confirmed');
+  assert.equal(paydayContext.calculatePayCycleBudget([], [], [manualRollover], [], '2026-11', 25, '2026-10-25').funding, 0);
   const repeatRollover = await paydayContext.ensurePaydayRollover({ ...rolloverData, accounts: [{ year: 2026, startingBalance: 9999 }] }, '2026-11', '2026-10-25');
   assert.equal(repeatRollover.rolloverAvailable, 1500);
   assert.equal(repeatRollover.bufferAmount, 0);
@@ -2582,6 +2617,9 @@ async function checkPaydayBudget() {
   assert.equal(paidOn23.scheduledPayDate, '2026-10-25');
   assert.equal(paidOn23.rolloverAvailable, 1500);
   assert.equal(paidOn23.receivedDate, '2026-10-23');
+  const novemberConfirmed = { ...funding, month: '2026-11', payDate: '2026-11-22', confirmed: true, receivedDate: '2026-11-22' };
+  assert.equal(paydayContext.currentBudgetMonth(new Date('2026-12-01T12:00:00'), 25, [novemberConfirmed]), '2026-11');
+  assert.equal(paydayContext.currentBudgetMonth(new Date('2026-12-23T12:00:00'), 25, [novemberConfirmed, { ...funding, month: '2026-12', payDate: '2026-12-22', confirmed: false }]), '2026-11');
   const octoberCycles = [...octoberData.cycles, paidOn23];
   assert.equal(paydayContext.calculatePayCycleBudget([], octoberData.transactions, octoberCycles, [], '2026-10', 25, '2026-10-25').spent, 2500);
   assert.equal(paydayContext.calculatePayCycleBudget([], octoberData.transactions, octoberCycles, [], '2026-11', 25, '2026-10-25').spent, 200);
@@ -2628,7 +2666,8 @@ async function checkPaydayBudget() {
   paydayContext.WR.ui.bindReliableForm = () => {};
   const fundsSnapshot = { month: '2026-10', profile: { baseCurrency: 'ZAR' }, payCycleBudget: { carryOver: 1000, available: 2800, added: 300, spent: 800, remaining: 2000, remainingPct: 2000 / 2800 * 100 }, paydayRecord: { ...exampleCycle, bufferDeposits: { legacy: { date: '2026-09-26', amount: 100 } } }, paydayFunding: paydayContext.calculatePayCycleFunding(exampleCycle) };
   const fundsMarkup = paydayContext.renderSpendingFunds(fundsSnapshot, [{ id: 'unsafe', kind: 'add', ...fundsEntry, description: '<unsafe>' }], []);
-  assert.ok(fundsMarkup.includes('id="spending-funds-form"'));
+  assert.ok(fundsMarkup.includes('id="spending-funds-toggle"'));
+  assert.ok(fundsMarkup.includes('Add funds'));
   assert.ok(!fundsMarkup.includes('spending-funds-edit'));
   assert.ok(!fundsMarkup.includes('spending-funds-delete'));
   assert.ok(fundsMarkup.includes('ZAR 2800.00'));
@@ -2636,9 +2675,7 @@ async function checkPaydayBudget() {
   assert.ok(!fundsMarkup.includes('funding-history'));
   assert.ok(!fundsMarkup.includes('<unsafe>'));
   assert.ok(fundsMarkup.startsWith('<section class="spending-funds"'));
-  assert.ok(fundsMarkup.includes('aria-controls="spending-funds-entry"'));
   assert.ok(fundsMarkup.includes('id="spending-funds-toggle" class="spending-add-funds"'));
-  assert.ok(fundsMarkup.includes('id="spending-funds-entry" hidden'));
   assert.ok(fundsMarkup.includes('<dt>Spent</dt><dd>ZAR 800.00</dd>'));
   assert.ok(fundsMarkup.includes('<dt>Left to spend</dt><dd>ZAR 2000.00</dd>'));
   assert.ok(fundsMarkup.includes('<summary>Manage buffer</summary>'));
