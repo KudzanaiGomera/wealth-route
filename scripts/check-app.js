@@ -2044,6 +2044,7 @@ async function checkBorrowingCorrections() {
 checkBorrowingCorrections().catch(error => { console.error(error); process.exitCode = 1; });
 
 function checkNavigationLayout() {
+  assert.doesNotMatch(html, /\.topbar #notification-shortcut \+ #settings-shortcut\s*\{\s*margin-left:\s*-/);
   assert.match(html, /\.topbar #ask-ai-shortcut \{ order: 4; margin-left: auto; \}/);
   assert.match(html, /\.topbar #notification-shortcut \{ order: 5; margin-left: 0; \}/);
   assert.match(html, /\.topbar #settings-shortcut \{ order: 6; margin-left: 0; \}/);
