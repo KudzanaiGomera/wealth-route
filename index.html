@@ -971,6 +971,7 @@ h3 { font-size: 0.95rem; font-weight: 600; margin: 1rem 0 0.5rem; }
 .income-sources { margin: 1.25rem 0; }
 .income-sources > h2 { margin-top: 0; }
 .income-table-wrap { min-width: 0; }
+.income-table-hint { display: none; margin: 0.45rem 0 0; font-size: 0.75rem; }
 .income-table td[data-label] { min-width: 0; }
 @media (max-width: 420px) { .payday-receipt { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) {
@@ -981,19 +982,7 @@ h3 { font-size: 0.95rem; font-weight: 600; margin: 1rem 0 0.5rem; }
 @media (max-width: 680px) {
   .income-add-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .income-add-form label:first-child, .income-add-form button { grid-column: 1 / -1; }
-  .income-table-wrap { overflow: visible; border: 0; background: transparent; }
-  .data-table.income-table { width: 100%; min-width: 0; table-layout: auto; background: transparent; }
-  .income-table thead { display: none; }
-  .income-table tbody { display: grid; gap: 0.75rem; }
-  .income-table tbody tr[data-id] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; margin: 0; padding: 0.8rem; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
-  .income-table tbody tr:not([data-id]) { display: block; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
-  .income-table td { display: grid; gap: 0.2rem; min-width: 0; padding: 0; border: 0; white-space: normal; }
-  .income-table td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: 0.72rem; font-weight: 600; }
-  .income-table td:first-child, .income-table td:last-child { grid-column: 1 / -1; }
-  .income-table td:last-child { display: flex; justify-content: flex-end; }
-  .income-table td:last-child::before { display: none; }
-  .income-table td input.cell, .income-table td select.cell { min-width: 0; min-height: 42px; padding: 0.4rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-alt); }
-  .income-table td input.cell[data-field="name"] { min-width: 0; }
+  .income-table-hint { display: block; }
 }
 @media (max-width: 420px) {
   .income-add-form { grid-template-columns: minmax(0, 1fr); }
@@ -1028,9 +1017,9 @@ h3 { font-size: 0.95rem; font-weight: 600; margin: 1rem 0 0.5rem; }
 .income-allocation-content { display: grid; grid-template-columns: 160px minmax(0, 1fr); align-items: center; gap: 1.5rem; }
 .income-allocation-donut { display: grid; place-items: center; width: 144px; height: 144px; border-radius: 50%; background: conic-gradient(var(--chart-1) 0 50%, var(--chart-2) 50% 80%, var(--chart-3) 80% 100%); }
 .income-allocation-donut::before { content: ''; grid-area: 1 / 1; width: 116px; height: 116px; border-radius: 50%; background: var(--bg); }
-.income-allocation-center { grid-area: 1 / 1; z-index: 1; text-align: center; }
-.income-allocation-center strong { display: block; font-size: 1rem; overflow-wrap: anywhere; }
-.income-allocation-center small { display: block; margin-top: 0.25rem; color: var(--muted); font-size: 0.75rem; }
+.income-allocation-center { grid-area: 1 / 1; z-index: 1; width: calc(100% - 1.5rem); min-width: 0; padding: 0 0.25rem; text-align: center; }
+.income-allocation-center strong { display: block; font-size: clamp(0.62rem, 3.3vw, 1rem); line-height: 1.15; letter-spacing: -0.025em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.income-allocation-center small { display: block; margin-top: 0.25rem; color: var(--muted); font-size: clamp(0.58rem, 2.4vw, 0.75rem); line-height: 1.1; }
 .income-allocation-list { list-style: none; padding: 0; margin: 0; }
 .income-allocation-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--border); }
 .income-allocation-list li:last-child { border-bottom: 0; }
@@ -6642,7 +6631,7 @@ WR.ui = WR.ui || {};
       <p class="fine-print">Example split of your total income.</p>
       <div class="income-allocation-content">
         <div class="income-allocation-donut" role="img" aria-label="Circle diagram showing total income divided into 50 percent needs, 30 percent wants, and 20 percent savings">
-          <span class="income-allocation-center"><strong class="income-allocation-total">${escapeText(currency)} ${fmt(income)}</strong><small>Total income</small></span>
+          <span class="income-allocation-center"><strong class="income-allocation-total">${fmt(income)}</strong><small>${escapeText(currency)} &middot; total income</small></span>
         </div>
         <ul class="income-allocation-list">${portions.map(portion => `<li>
           <span class="income-allocation-label"><span class="income-allocation-dot" style="--allocation-color: ${portion.color}"></span>${portion.label} (${portion.percentage}%)</span>
@@ -7886,6 +7875,7 @@ WR.ui = WR.ui || {};
             <tbody>${rows || '<tr><td colspan="8" class="empty">No income sources.</td></tr>'}</tbody>
           </table>
         </div>
+        <p class="income-table-hint fine-print">Swipe horizontally to view all income details.</p>
       </section>
       <aside class="income-cycle-note" aria-label="Pay cycle guidance">
         <span class="income-cycle-note-icon" aria-hidden="true">
@@ -7933,7 +7923,7 @@ WR.ui = WR.ui || {};
               preview += WR.ui.monthlyAmountFromFrequency(value('amount'), source.frequency || 'monthly') - value('advanceAmount');
             });
             container.querySelector('#income-total').textContent = `${profile.baseCurrency} ${WR.ui.fmt(preview)}`;
-            container.querySelector('.income-allocation-total').textContent = `${profile.baseCurrency} ${WR.ui.fmt(preview)}`;
+            container.querySelector('.income-allocation-total').textContent = WR.ui.fmt(preview);
             container.querySelectorAll('.income-allocation-amount').forEach(amount => {
               amount.textContent = `${profile.baseCurrency} ${WR.ui.fmt(preview * Number(amount.dataset.percentage) / 100)}`;
             });

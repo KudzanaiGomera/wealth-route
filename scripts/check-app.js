@@ -211,7 +211,8 @@ console.log('Notification categories, overnight/daytime quiet hours, full-day qu
 const incomeAllocationContext = { escapeText: value => String(value), fmt: value => Number(value).toFixed(2) };
 vm.runInNewContext(functions.get('renderIncomeAllocation'), incomeAllocationContext);
 const incomeAllocationMarkup = incomeAllocationContext.renderIncomeAllocation(20000, 'ZAR');
-assert.match(incomeAllocationMarkup, /ZAR 20000\.00/);
+assert.match(incomeAllocationMarkup, /class="income-allocation-total">20000\.00/);
+assert.match(incomeAllocationMarkup, /<small>ZAR &middot; total income<\/small>/);
 assert.match(incomeAllocationMarkup, /ZAR 10000\.00/);
 assert.match(incomeAllocationMarkup, /ZAR 6000\.00/);
 assert.match(incomeAllocationMarkup, /ZAR 4000\.00/);
@@ -224,6 +225,8 @@ assert.doesNotMatch(functions.get('renderDayToDay'), /50\s*\/\s*30\s*\/\s*20|Lin
 assert.doesNotMatch(html, /\.allocation-model|\.allocation-donut/);
 assert.match(html, /\.inline-form\.funding-entry-form \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/);
 assert.match(functions.get('bindSpendingFunds'), /class="funding-sheet-note"/);
+assert.match(html, /\.data-table\.income-table \{ min-width: 1080px; table-layout: fixed; \}/);
+assert.doesNotMatch(html, /\.income-table tbody tr\[data-id\] \{ display: grid;/);
 assert.match(html, /grid-template-areas: "budget" "position" "reserves" "borrowing"/);
 assert.match(functions.get('renderDashboard'), /s\.reserveBorrowing\.total > 0 \? `<article class="dashboard-card reserve-card borrowing-card"/);
 assert.match(functions.get('renderDashboard'), /<details class="borrowing-empty"><summary>Borrowed from reserves<\/summary>/);
@@ -2717,8 +2720,9 @@ async function checkPaydayBudget() {
   assert.ok(paydayMarkup.includes('id="income-total">ZAR 8000.00'));
   assert.ok(paydayMarkup.indexOf('id="income-add-form"') < paydayMarkup.indexOf('class="income-allocation"'));
   assert.ok(paydayMarkup.includes('class="table-wrap income-table-wrap"'));
+  assert.ok(paydayMarkup.includes('class="income-table-hint fine-print"'));
   assert.ok(paydayMarkup.includes('data-label="Start month"'));
-  assert.ok(paydayMarkup.includes('class="income-allocation-total">ZAR 8000.00'));
+  assert.ok(paydayMarkup.includes('class="income-allocation-total">8000.00'));
   assert.ok(paydayMarkup.includes('class="income-allocation-amount" data-percentage="50">ZAR 4000.00'));
   assert.ok(paydayMarkup.includes('class="income-allocation-amount" data-percentage="30">ZAR 2400.00'));
   assert.ok(paydayMarkup.includes('<th>Advance</th><th>Savings taken</th>'));
@@ -2747,7 +2751,7 @@ async function checkPaydayBudget() {
   controls.advanceAmount.value = '3000';
   controls.advanceAmount.events.input();
   assert.equal(total.textContent, 'ZAR 7000.00');
-  assert.equal(allocationTotal.textContent, 'ZAR 7000.00');
+  assert.equal(allocationTotal.textContent, '7000.00');
   assert.deepEqual(allocationAmounts.map(amount => amount.textContent), ['ZAR 3500.00', 'ZAR 2100.00', 'ZAR 1400.00']);
   controls.savingsAmount.value = '500';
   controls.savingsAmount.events.input();
