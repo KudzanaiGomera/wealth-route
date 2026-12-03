@@ -377,7 +377,7 @@ async function getSignedInUser(request, env) {
               title: 'Payment reminder',
               body: 'An upcoming payment is due. Open WealthRoute to review it.',
               tag: `wealthroute-${reminder.reminder_id}`,
-              data: { url: './#/notifications' },
+              data: { url: './notifications' },
             }),
             target: { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
             adminContact: env.WEB_PUSH_ADMIN_CONTACT || 'https://wealth-route.pages.dev/',

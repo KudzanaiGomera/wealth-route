@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wealthroute-shell-v215';
+const CACHE_NAME = 'wealthroute-shell-v216';
 const APP_SHELL = [
   './',
   './index.html',
@@ -74,7 +74,7 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const destination = new URL('./#/notifications', self.registration.scope).href;
+  const destination = new URL('./notifications', self.registration.scope).href;
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clients) => {
     const appClient = clients.find((client) => new URL(client.url).origin === self.location.origin);
     if (appClient) {
@@ -95,7 +95,7 @@ self.addEventListener('push', (event) => {
       tag: typeof payload.tag === 'string' ? payload.tag : 'wealthroute-reminder',
       icon: './icon-192.png',
       badge: './favicon-32.png',
-      data: { url: './#/notifications' },
+      data: { url: './notifications' },
     },
   ));
 });

@@ -8,6 +8,10 @@ AI assistant). No bundler or TypeScript compiler for the app itself:
 everything is inlined into a single `<script>`/`<style>` tag per file.
 Use npm for validation and to prepare the bundled DOMPurify dependency. GitHub Actions runs the same validation on pushes and pull requests so regressions are caught before deploy.
 
+App sections use clean paths such as `/dashboard` and `/transactions`.
+Cloudflare Pages serves the single-page app for these paths, and older `/#/...`
+links are redirected to their clean-path equivalents by the app.
+
 **Architecture change in 2.0: real accounts, not local-only storage.**
 Every visitor signs up or logs in (email/password, Google, or Apple) before
 seeing any data; all financial records live in Firestore under that account,

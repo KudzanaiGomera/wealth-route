@@ -3123,7 +3123,7 @@ window.WR = window.WR || {};
         tag: `wealthroute-${item.id}`,
         icon: './icon-192.png',
         badge: './favicon-32.png',
-        data: { url: './#/notifications' },
+        data: { url: './notifications' },
       });
     } catch (error) {
       console.warn('System notification could not be displayed', error);
@@ -3392,7 +3392,7 @@ window.WR = window.WR || {};
           title: `${bill.kind} ${when}`,
           message: `${bill.name} · ${bill.currency} ${Number(bill.amount).toFixed(2)} · ${dueDate}`,
           type: bill.repo === 'debts' ? 'debt-payment' : 'bill',
-          href: '#/dashboard',
+          href: '/dashboard',
           createdAt: new Date().toISOString(),
           readAt: null,
         });
@@ -5820,7 +5820,7 @@ WR.ui = WR.ui || {};
   const formDrafts = new Map();
   const pendingForms = new Set();
   function formDraftKey(form) {
-    return `${WR.account?.getCurrentUser()?.uid || 'local'}|${form.dataset.draftRoute || window.location.hash}|${form.id || form.dataset.id + ':' + form.className}${form.dataset.draftScope ? ':' + form.dataset.draftScope : ''}`;
+    return `${WR.account?.getCurrentUser()?.uid || 'local'}|${form.dataset.draftRoute || window.location.pathname}|${form.id || form.dataset.id + ':' + form.className}${form.dataset.draftScope ? ':' + form.dataset.draftScope : ''}`;
   }
   function draftFields(form) {
     return [...form.querySelectorAll('input[name], select[name], textarea[name]')].filter(field => !['password', 'file', 'hidden'].includes(field.type));
@@ -5848,7 +5848,7 @@ WR.ui = WR.ui || {};
   }
   function bindReliableForm(form, operation, afterSave) {
     if (!form) return;
-    form.dataset.draftRoute = window.location.hash;
+    form.dataset.draftRoute = window.location.pathname;
     form.dataset.draftKey = formDraftKey(form);
     const key = form.dataset.draftKey;
     const fields = draftFields(form);
@@ -5885,14 +5885,14 @@ WR.ui = WR.ui || {};
       pendingForms.delete(key);
       if (saved) clearFormDraft(form);
       if (!form.isConnected) {
-        if (window.location.hash === form.dataset.draftRoute && formDraftKey(form) === key) WR.ui.reRenderCurrentRoute?.();
+        if (window.location.pathname === form.dataset.draftRoute && formDraftKey(form) === key) WR.ui.reRenderCurrentRoute?.();
         return;
       }
       if (saved && afterSave) {
         try { await afterSave(form); }
         catch (error) { if (error.name !== 'AbortError') WR.ui.notify('Saved, but the view could not refresh. Reload this page.', 'error'); }
       }
-      if (saved && typeof document !== 'undefined' && formDraftKey(form) === key && window.location.hash === form.dataset.draftRoute) {
+      if (saved && typeof document !== 'undefined' && formDraftKey(form) === key && window.location.pathname === form.dataset.draftRoute) {
         const replacement = [...document.querySelectorAll('form[data-draft-key]')].find(candidate => candidate.dataset.draftKey === key);
         const isTouchDevice = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches;
         if (!isTouchDevice) replacement?.querySelector('input:not([disabled]), select:not([disabled]), textarea:not([disabled])')?.focus();
@@ -6056,36 +6056,36 @@ WR.ui = WR.ui || {};
   }
 
   const MONEY_NAV_ITEMS = [
-    { hash: '#/dashboard', label: 'Dashboard' },
-    { hash: '#/transactions', label: 'Transactions' },
-    { hash: '#/debts', label: 'Debts' },
-    { hash: '#/savings', label: 'Savings' },
-    { hash: '#/wealth', label: 'Wealth' },
-    { hash: '#/income', label: 'Income' },
-    { hash: '#/fixed-expenses', label: 'Fixed Expenses' },
-    { hash: '#/variable-expenses', label: 'Variable Expenses' },
+    { path: '/dashboard', label: 'Dashboard' },
+    { path: '/transactions', label: 'Transactions' },
+    { path: '/debts', label: 'Debts' },
+    { path: '/savings', label: 'Savings' },
+    { path: '/wealth', label: 'Wealth' },
+    { path: '/income', label: 'Income' },
+    { path: '/fixed-expenses', label: 'Fixed Expenses' },
+    { path: '/variable-expenses', label: 'Variable Expenses' },
   ];
 
   const PLANNING_NAV_ITEMS = [
-    { hash: '#/goals', label: 'Goals' },
+    { path: '/goals', label: 'Goals' },
   ];
 
   const INSIGHT_NAV_ITEMS = [
-    { hash: '#/reports', label: 'Reports' },
+    { path: '/reports', label: 'Reports' },
   ];
 
-  const NOTIFICATIONS_NAV_ITEM = { hash: '#/notifications', label: 'Notifications' };
-  const SETTINGS_NAV_ITEM = { hash: '#/settings', label: 'Settings' };
+  const NOTIFICATIONS_NAV_ITEM = { path: '/notifications', label: 'Notifications' };
+  const SETTINGS_NAV_ITEM = { path: '/settings', label: 'Settings' };
 
   const NAV_ITEMS = [...MONEY_NAV_ITEMS, ...PLANNING_NAV_ITEMS, ...INSIGHT_NAV_ITEMS, NOTIFICATIONS_NAV_ITEM, SETTINGS_NAV_ITEM];
 
   // A handful of the most-used destinations, always visible in the topbar on
   // wider screens. Everything else (including these, for keyboard/mobile
   // users) still lives in the grouped hamburger dropdown below.
-  const HORIZONTAL_NAV_HASHES = ['#/dashboard', '#/transactions', '#/debts', '#/savings', '#/wealth'];
-  const HORIZONTAL_NAV_ITEMS = HORIZONTAL_NAV_HASHES.map((hash) => NAV_ITEMS.find((i) => i.hash === hash)).filter(Boolean);
+  const HORIZONTAL_NAV_PATHS = ['/dashboard', '/transactions', '/debts', '/savings', '/wealth'];
+  const HORIZONTAL_NAV_ITEMS = HORIZONTAL_NAV_PATHS.map((path) => NAV_ITEMS.find((i) => i.path === path)).filter(Boolean);
   // Must match the links in the mobile bottom bar (.mobile-nav) in renderShell().
-  const MOBILE_NAV_HASHES = ['#/dashboard', '#/transactions', '#/variable-expenses', '#/savings'];
+  const MOBILE_NAV_PATHS = ['/dashboard', '/transactions', '/variable-expenses', '/savings'];
   const SUPPORT_WHATSAPP_URL = 'https://wa.me/27625417921?text=' + encodeURIComponent('Hi WealthRoute support, I need help with...');
 
   function renderNavAccount() {
@@ -6101,8 +6101,8 @@ WR.ui = WR.ui || {};
     WR.ui.setHTML(host, user
       ? ''
       : `
-        <a href="#/settings" class="nav-account-link">Log in</a>
-        <a href="#/settings" class="nav-account-link nav-account-link-accent">Sign up</a>
+        <a href="/settings" class="nav-account-link">Log in</a>
+        <a href="/settings" class="nav-account-link nav-account-link-accent">Sign up</a>
       `);
     if (!logoutHost) return;
     WR.ui.setHTML(logoutHost, user
@@ -6183,11 +6183,11 @@ WR.ui = WR.ui || {};
   async function refreshCurrentPage() {
     if (WR.saves.state.pending) return;
     const userId = WR.account.getCurrentUser()?.uid;
-    const route = window.location.hash;
+    const route = `${window.location.pathname}${window.location.search}`;
     if (!userId) return;
     if (navigator.onLine === false) throw new Error('You are offline. Connect to refresh.');
     await Promise.all(Object.values(WR.repos).map(repo => repo.getAll({ fresh: true })));
-    if (WR.account.getCurrentUser()?.uid !== userId || window.location.hash !== route) return;
+    if (WR.account.getCurrentUser()?.uid !== userId || `${window.location.pathname}${window.location.search}` !== route) return;
     await WR.ui.reRenderCurrentRoute();
   }
 
@@ -6327,12 +6327,12 @@ WR.ui = WR.ui || {};
   function renderShell() {
     setNavigationOpen(false);
     WR.ui._navResizeObserver?.disconnect();
-    const horizontalNavLinks = HORIZONTAL_NAV_ITEMS.map((i) => `<a href="${i.hash}" data-hash="${i.hash}">${WR.ui.escapeText(i.label)}</a>`).join('');
+    const horizontalNavLinks = HORIZONTAL_NAV_ITEMS.map((i) => `<a href="${i.path}" data-route="${i.path}">${WR.ui.escapeText(i.label)}</a>`).join('');
     const navLink = (i) => {
       const classes = [];
-      if (HORIZONTAL_NAV_HASHES.includes(i.hash)) classes.push('in-horizontal-nav');
-      if (MOBILE_NAV_HASHES.includes(i.hash)) classes.push('in-mobile-nav');
-      return `<a href="${i.hash}" data-hash="${i.hash}"${classes.length ? ` class="${classes.join(' ')}"` : ''}>${WR.ui.escapeText(i.label)}</a>`;
+      if (HORIZONTAL_NAV_PATHS.includes(i.path)) classes.push('in-horizontal-nav');
+      if (MOBILE_NAV_PATHS.includes(i.path)) classes.push('in-mobile-nav');
+      return `<a href="${i.path}" data-route="${i.path}"${classes.length ? ` class="${classes.join(' ')}"` : ''}>${WR.ui.escapeText(i.label)}</a>`;
     };
     const navSection = (label, items) => `<div class="nav-section-title" role="heading" aria-level="2">${label}</div>${items.map(navLink).join('')}`;
     const nav = `
@@ -6349,7 +6349,7 @@ WR.ui = WR.ui || {};
     `;
     WR.ui.setHTML(document.getElementById('app'), `
       <header class="topbar">
-        <a class="brand" href="#/dashboard" aria-label="WealthRoute dashboard">
+        <a class="brand" href="/dashboard" aria-label="WealthRoute dashboard">
           <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none">
             <path d="M2 18 C 7 18, 7 8, 12 8 S 17 18, 22 18" stroke-width="1.6" stroke-dasharray="1 3.2" stroke-linecap="round"></path>
             <circle cx="22" cy="18" r="2"></circle>
@@ -6360,21 +6360,21 @@ WR.ui = WR.ui || {};
         <div class="nav-backdrop" aria-hidden="true"></div>
         <nav id="nav" aria-label="All sections" aria-hidden="true" inert>${nav}</nav>
         <nav class="mobile-nav" aria-label="Mobile navigation">
-          <a href="#/dashboard" data-hash="#/dashboard" aria-label="Home" title="Home"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg><small>Home</small></a>
-          <a href="#/transactions" data-hash="#/transactions" aria-label="Transactions" title="Transactions"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M16 3l4 4-4 4M20 17H4m4-4-4 4 4 4"/></svg><small>Activity</small></a>
-          <a href="#/variable-expenses" data-hash="#/variable-expenses" aria-label="Budget" title="Budget"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h3M16 15h.01"/></svg><small>Budget</small></a>
-          <a href="#/savings" data-hash="#/savings" aria-label="Savings" title="Savings"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5A7 7 0 0 1 18.5 8H21v6h-2.5a7 7 0 0 1-13.5-4.5Z"/><path d="M5 10H3v4h4M10 7h.01M14 7h.01M9 15c1.5 1 3.5 1 5 0"/></svg><small>Savings</small></a>
+          <a href="/dashboard" data-route="/dashboard" aria-label="Home" title="Home"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg><small>Home</small></a>
+          <a href="/transactions" data-route="/transactions" aria-label="Transactions" title="Transactions"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M16 3l4 4-4 4M20 17H4m4-4-4 4 4 4"/></svg><small>Activity</small></a>
+          <a href="/variable-expenses" data-route="/variable-expenses" aria-label="Budget" title="Budget"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h3M16 15h.01"/></svg><small>Budget</small></a>
+          <a href="/savings" data-route="/savings" aria-label="Savings" title="Savings"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5A7 7 0 0 1 18.5 8H21v6h-2.5a7 7 0 0 1-13.5-4.5Z"/><path d="M5 10H3v4h4M10 7h.01M14 7h.01M9 15c1.5 1 3.5 1 5 0"/></svg><small>Savings</small></a>
           <button id="mobile-more-btn" type="button" aria-label="More navigation" aria-controls="nav" aria-expanded="false" title="More navigation"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg><small>More</small></button>
         </nav>
         <div id="nav-account" class="nav-account"></div>
-        <a id="ask-ai-shortcut" class="assistant-shortcut" href="#/assistant" data-hash="#/assistant" aria-label="Ask AI" title="Ask AI">
+        <a id="ask-ai-shortcut" class="assistant-shortcut" href="/assistant" data-route="/assistant" aria-label="Ask AI" title="Ask AI">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>
         </a>
-        <a id="notification-shortcut" class="assistant-shortcut notification-shortcut" href="#/notifications" data-hash="#/notifications" aria-label="Notifications" title="Notifications">
+        <a id="notification-shortcut" class="assistant-shortcut notification-shortcut" href="/notifications" data-route="/notifications" aria-label="Notifications" title="Notifications">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
           <span id="notification-count" class="notification-count" hidden></span>
         </a>
-        <a id="settings-shortcut" class="assistant-shortcut settings-shortcut" href="#/settings" data-hash="#/settings" aria-label="Settings" title="Settings">
+        <a id="settings-shortcut" class="assistant-shortcut settings-shortcut" href="/settings" data-route="/settings" aria-label="Settings" title="Settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg>
         </a>
         <div class="nav-controls">
@@ -6429,8 +6429,8 @@ WR.ui = WR.ui || {};
   }
 
   function setActiveNav(hash) {
-    document.querySelectorAll('#nav a, .nav-horizontal a, .mobile-nav a').forEach((a) => {
-      const active = a.getAttribute('data-hash') === hash;
+    document.querySelectorAll('#nav a, .nav-horizontal a, .mobile-nav a, .topbar [data-route]').forEach((a) => {
+      const active = a.getAttribute('data-route') === hash;
       a.classList.toggle('active', active);
       if (active) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
@@ -6746,7 +6746,7 @@ WR.ui = WR.ui || {};
           ${(snapshot.fixedExpenses || []).filter(bill => WR.ui.isActiveForMonth(bill, snapshot.month)).map(bill => `<label>${escapeText(bill.name)}<select data-allocation-bill="${escapeText(bill.id)}" aria-label="Classify ${escapeText(bill.name)}"><option value="">Use category</option><option value="needs" ${bill.allocationType === 'needs' ? 'selected' : ''}>Needs</option><option value="wants" ${bill.allocationType === 'wants' ? 'selected' : ''}>Wants</option></select></label>`).join('')}
           <p class="fine-print">Recorded sources: Activity, bills marked paid, debt payments, savings contributions and confirmed pot transfers. Opening balances and unpaid budgets excluded.</p>
           <p class="fine-print">Monthly-only savings and legacy debt entries follow their assigned budget month.</p>
-          <a href="#/transactions">Review Activity</a> | <a href="#/settings">Expense categories</a>
+          <a href="/transactions">Review Activity</a> | <a href="/settings">Expense categories</a>
         </details>
       </div>
     </section>`;
@@ -6758,21 +6758,21 @@ WR.ui = WR.ui || {};
         title: 'Add income',
         description: 'Add expected or recurring income.',
         action: 'Add income',
-        href: '#/income',
+        href: '/income',
         complete: Number(snapshot.cashflow.income) > 0,
       },
       {
         title: 'Record an expense',
         description: 'Record an expense to reflect your spending.',
         action: 'Record an expense',
-        href: '#/transactions',
+        href: '/transactions',
         complete: Number(snapshot.cashflow.totalExpenses) > 0,
       },
       {
         title: 'Set a monthly budget',
         description: 'Add a planned monthly spending amount.',
         action: 'Set a budget',
-        href: '#/variable-expenses',
+        href: '/variable-expenses',
         complete: snapshot.budgetLines.some((line) => line.type !== 'income' && Number(line.budgetAmount) > 0),
       },
     ];
@@ -6920,7 +6920,7 @@ WR.ui = WR.ui || {};
     }
 
     WR.ui.setHTML(container, `
-      ${s.currencyWarnings.length ? `<p class="warning">Totals are incomplete. Add exchange rates from ${escapeText(s.currencyWarnings.join(', '))} to ${escapeText(currency)} in <a href="#/settings">Settings</a>.</p>` : ''}
+      ${s.currencyWarnings.length ? `<p class="warning">Totals are incomplete. Add exchange rates from ${escapeText(s.currencyWarnings.join(', '))} to ${escapeText(currency)} in <a href="/settings">Settings</a>.</p>` : ''}
       ${renderDashboardSetupChecklist(setupSteps)}
 
       <header class="dashboard-heading">
@@ -6984,15 +6984,15 @@ WR.ui = WR.ui || {};
             <div><span class="stat-label">From savings</span><span class="stat-value">${currency} ${fmt(s.reserveBorrowing.savings)}</span></div>
             <div><span class="stat-label">From emergency fund</span><span class="stat-value">${currency} ${fmt(s.reserveBorrowing.emergency)}</span></div>
           </div>
-          <a class="borrowing-history-action" href="#/savings"><span>Borrowing history</span><span aria-hidden="true">&#8594;</span></a>
-        </article>` : `<details class="borrowing-empty"><summary>Borrowed from reserves</summary><p data-private-detail>No outstanding reserve borrowing.</p><a class="borrowing-history-action" href="#/savings"><span>Borrowing history</span><span aria-hidden="true">&#8594;</span></a></details>`}
+          <a class="borrowing-history-action" href="/savings"><span>Borrowing history</span><span aria-hidden="true">&#8594;</span></a>
+        </article>` : `<details class="borrowing-empty"><summary>Borrowed from reserves</summary><p data-private-detail>No outstanding reserve borrowing.</p><a class="borrowing-history-action" href="/savings"><span>Borrowing history</span><span aria-hidden="true">&#8594;</span></a></details>`}
         </div>
 
       <nav class="dashboard-actions" aria-label="Money shortcuts">
-        <a href="#/transactions" aria-label="Transactions" title="Transactions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M16 3l4 4-4 4M20 17H4m4-4-4 4 4 4"/></svg>Activity</a>
-        <a href="#/variable-expenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>Budget</a>
-        <a href="#/savings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h18v12H3zM3 8l3-4h12l3 4M9 12h6"/></svg>Savings</a>
-        <a href="#/goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Goals</a>
+        <a href="/transactions" data-route="/transactions" aria-label="Transactions" title="Transactions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M16 3l4 4-4 4M20 17H4m4-4-4 4 4 4"/></svg>Activity</a>
+        <a href="/variable-expenses" data-route="/variable-expenses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>Budget</a>
+        <a href="/savings" data-route="/savings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h18v12H3zM3 8l3-4h12l3 4M9 12h6"/></svg>Savings</a>
+        <a href="/goals" data-route="/goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Goals</a>
       </nav>
 
       ${render503020(s, currency, budgetPeriod)}
@@ -7020,7 +7020,7 @@ WR.ui = WR.ui || {};
             </div>
           </div>
           <p class="fine-print debt-free-method">Projection follows your ${debtProgress.strategy} plan on the Debts page; the date changes when balances or payments change.</p>
-          <a class="link-btn" href="#/debts">View payoff plan</a>
+          <a class="link-btn" href="/debts">View payoff plan</a>
         </article>` : ''}
       </section>
 
@@ -8744,7 +8744,7 @@ WR.ui = WR.ui || {};
         <h2 id="recurring-spend-title">Possible recurring charges</h2>
         <p class="fine-print">These suggestions match at least three recent monthly charges with similar amounts. Nothing is added to your budget automatically.</p>
         <ul class="bill-list">${recurringPatterns.map(item => `<li><div><strong>${escapeHtml(item.description)}</strong><span>${escapeHtml(item.category)} · ${item.occurrences} monthly charges · last seen ${escapeHtml(item.lastDate)}</span></div><strong>${profile.baseCurrency} ${WR.ui.fmt(item.averageAmount)} average</strong></li>`).join('')}</ul>
-        <p><a class="link-btn" href="#/fixed-expenses">Review Fixed Expenses</a></p>
+        <p><a class="link-btn" href="/fixed-expenses">Review Fixed Expenses</a></p>
       </section>` : '';
     const categoryCards = categorySpend.map((item, index) => {
       const share = spent > 0 ? (item.amount / spent) * 100 : 0;
@@ -13604,7 +13604,9 @@ WR.ui = WR.ui || {};
     const items = WR.notifications.getAll();
     WR.ui.setHTML(host, items.length
       ? `<ul class="notification-list">${items.map((item) => {
-        const href = typeof item.href === 'string' && item.href.startsWith('#/') ? item.href : '#/dashboard';
+        const href = typeof item.href === 'string' && item.href.startsWith('#/')
+          ? item.href.slice(1)
+          : typeof item.href === 'string' && item.href.startsWith('/') ? item.href : '/dashboard';
         const created = new Date(item.createdAt);
         const dateLabel = Number.isNaN(created.getTime()) ? '' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(created);
         return `<li class="notification-item${item.readAt ? '' : ' is-unread'}">
@@ -13748,38 +13750,37 @@ WR.ui = WR.ui || {};
   WR.ui.renderNotificationSettings = renderNotificationSettings;
   WR.ui.renderNotifications = renderNotifications;
   WR.notifications.subscribe(() => {
-    if (window.location.hash === '#/notifications') renderItems(document.getElementById('notification-list-region'));
+    if (window.location.pathname === '/notifications') renderItems(document.getElementById('notification-list-region'));
   });
 })();
-// Hash-based router. No history API complexity needed for a single-page
-// local app \u2014 #/dashboard, #/transactions, etc. map directly to render
-// functions.
+// History-based router. Routes are served from clean paths such as
+// /dashboard, with Cloudflare Pages SPA fallback returning index.html.
 
 window.WR = window.WR || {};
 WR.ui = WR.ui || {};
 
 (function () {
   const ROUTES = {
-    '#/dashboard': 'renderDashboard',
-    '#/notifications': 'renderNotifications',
-    '#/income': 'renderIncome',
-    '#/fixed-expenses': 'renderFixedExpenses',
-    '#/savings': 'renderSavingsPage',
-    '#/emergency-fund': 'renderSavingsPage',
-    '#/day-to-day': 'renderDayToDay',
-    '#/transactions': 'renderDayToDay',
-    '#/variable-expenses': 'renderTransactions',
-    '#/debts': 'renderDebts',
-    '#/assets': 'renderWealth',
-    '#/investments': 'renderWealth',
-    '#/wealth': 'renderWealth',
-    '#/goals': 'renderGoals',
-    '#/insights': 'renderInsights',
-    '#/forecast': 'renderForecast',
-    '#/reports': 'renderReports',
-    '#/excel': 'renderExcel',
-    '#/assistant': 'renderAssistant',
-    '#/settings': 'renderSettings',
+    '/dashboard': 'renderDashboard',
+    '/notifications': 'renderNotifications',
+    '/income': 'renderIncome',
+    '/fixed-expenses': 'renderFixedExpenses',
+    '/savings': 'renderSavingsPage',
+    '/emergency-fund': 'renderSavingsPage',
+    '/day-to-day': 'renderDayToDay',
+    '/transactions': 'renderDayToDay',
+    '/variable-expenses': 'renderTransactions',
+    '/debts': 'renderDebts',
+    '/assets': 'renderWealth',
+    '/investments': 'renderWealth',
+    '/wealth': 'renderWealth',
+    '/goals': 'renderGoals',
+    '/insights': 'renderInsights',
+    '/forecast': 'renderForecast',
+    '/reports': 'renderReports',
+    '/excel': 'renderExcel',
+    '/assistant': 'renderAssistant',
+    '/settings': 'renderSettings',
   };
 
   const SKELETON_HTML = `
@@ -13789,45 +13790,67 @@ WR.ui = WR.ui || {};
       <div class="skeleton-card skeleton-wide"></div>
       <div class="skeleton-line"></div><div class="skeleton-line skeleton-short"></div>
     </div>`;
-  let lastRoutedHash = null;
+  let lastRoutedPath = null;
   let navigationId = 0;
   let routerInitialized = false;
 
+  function navigate(route, options = {}) {
+    const path = route.startsWith('#/') ? route.slice(1) : route;
+    if (window.history?.pushState && (window.location.pathname !== path || window.location.hash)) {
+      window.history[options.replace ? 'replaceState' : 'pushState']({ wealthRoute: true }, '', path + window.location.search);
+    }
+    handleRoute();
+  }
+
   async function handleRoute() {
     if (WR.account.isConfigured() && !WR.account.getCurrentUser()) return;
-    if (!window.location.hash || window.location.hash === '#') {
-      window.location.hash = '#/dashboard';
-      return;
+    if (window.location.hash && window.location.hash.startsWith('#/') && window.history?.replaceState) {
+      const cleanPath = window.location.hash.slice(1);
+      window.history.replaceState({ wealthRoute: true }, '', cleanPath + window.location.search);
+      return handleRoute();
     }
-    const hash = window.location.hash || '#/dashboard';
-    const renderFnName = ROUTES[hash] || 'renderDashboard';
+    const route = window.location.hash?.startsWith('#/')
+      ? window.location.hash.slice(1)
+      : ((window.location.pathname && window.location.pathname !== '/' && window.location.pathname !== '')
+        ? window.location.pathname.replace(/\/+$/, '') || '/dashboard'
+        : '/dashboard');
+    if ((window.location.pathname === '/' || window.location.pathname === '') && window.history?.replaceState) {
+      window.history.replaceState({ wealthRoute: true }, '', '/dashboard' + window.location.search);
+      return handleRoute();
+    }
+    if (route === '/index.html') {
+      window.history.replaceState({ wealthRoute: true }, '', '/dashboard' + window.location.search);
+      return handleRoute();
+    }
+    const routePath = route;
+    const renderFnName = ROUTES[routePath] || 'renderDashboard';
     const owner = WR.account.getCurrentUser?.()?.uid || 'local';
     if (WR.ui._routeState?.owner !== owner) WR.ui._routeState = { owner, views: new Map() };
     const views = WR.ui._routeState.views;
     const outgoing = document.getElementById('content');
-    if (outgoing?.dataset.routeHash) views.set(outgoing.dataset.routeHash, {
+    if (outgoing?.dataset.routePath) views.set(outgoing.dataset.routePath, {
       scrollY: window.scrollY || 0,
       disclosures: [...outgoing.querySelectorAll('details[id]')].map(detail => [detail.id, detail.open]),
     });
-    const restoredView = views.get(hash);
-    WR.ui.setActiveNav(ROUTES[hash] ? hash : '#/dashboard');
+    const restoredView = views.get(routePath);
+    WR.ui.setActiveNav(routePath);
 
     const previousContent = document.getElementById('content');
     if (!previousContent) return;
-    if (hash === lastRoutedHash && WR.saves.state.pending) return;
+    if (routePath === lastRoutedPath && WR.saves.state.pending) return;
     WR.ui.captureFormDrafts(previousContent);
     const requestId = ++navigationId;
-    const newView = hash !== lastRoutedHash || !previousContent.dataset.routeView;
+    const newView = routePath !== lastRoutedPath || !previousContent.dataset.routeView;
     const content = previousContent.cloneNode(!newView);
     content.dataset.routeView = 'true';
-    content.dataset.routeHash = hash;
+    content.dataset.routePath = routePath;
     previousContent.replaceWith(content);
     content.inert = true;
     content.setAttribute('aria-busy', 'true');
-    content.classList.toggle('settings-page', hash === '#/settings');
+    content.classList.toggle('settings-page', routePath === '/settings');
     // Only on navigation; background re-renders of the same page keep the current content.
-    if (hash !== lastRoutedHash || !content.children.length) WR.ui.setHTML(content, SKELETON_HTML);
-    lastRoutedHash = hash;
+    if (routePath !== lastRoutedPath || !content.children.length) WR.ui.setHTML(content, SKELETON_HTML);
+    lastRoutedPath = routePath;
     try {
       if (WR.repos?.payCycles && WR.ui.getOrCreateProfile) {
         const [profile, cycles] = await Promise.all([WR.ui.getOrCreateProfile(), WR.repos.payCycles.getAll()]);
@@ -13881,17 +13904,31 @@ WR.ui = WR.ui || {};
   function initRouter() {
     if (!routerInitialized) {
       if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
-      window.addEventListener('hashchange', handleRoute);
+      window.addEventListener('popstate', handleRoute);
+      document.addEventListener('click', event => {
+        const link = event.target.closest('a[href]');
+        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const href = link.getAttribute('href');
+        const path = href?.startsWith('#/') ? href.slice(1) : href;
+        if (path?.startsWith('/') && !path.startsWith('//') && ROUTES[path] && link.origin === window.location.origin) {
+          event.preventDefault();
+          navigate(path);
+        }
+      });
       routerInitialized = true;
     }
-    if (!window.location.hash || window.location.hash === '#') {
-      window.location.hash = '#/dashboard';
-      return;
+    if (window.location.hash && window.location.hash.startsWith('#/')) {
+      const cleanPath = window.location.hash.slice(1);
+      window.history.replaceState({ wealthRoute: true }, '', cleanPath + window.location.search);
+    }
+    if (!window.location.pathname || window.location.pathname === '/' || window.location.pathname === '/index.html') {
+      window.history.replaceState({ wealthRoute: true }, '', '/dashboard' + window.location.search);
     }
     handleRoute();
   }
 
   WR.ui.initRouter = initRouter;
+  WR.ui.navigate = navigate;
   WR.ui.reRenderCurrentRoute = handleRoute;
 })();
 function resetViewportZoom() {
@@ -13932,12 +13969,12 @@ function shouldShowTutorial(profile, replay = false) {
 
 function tutorialSteps() {
   return [
-    { title: 'Welcome to WealthRoute', message: "Let's get your money organised, one step at a time. You can explore each page as we go, or skip these messages and return to them in Settings.", route: '#/dashboard', action: 'Open Dashboard' },
-    { title: 'Start with income and payday', message: 'Add your income sources on Income. Set your usual payday in Settings, then use I\'ve been paid when your salary arrives. Your budget cycle follows your payday, not necessarily the calendar month.', route: '#/income', action: 'Open Income' },
-    { title: 'Plan your commitments', message: 'Add recurring bills on Fixed Expenses, planned variable costs on Budget, and balances and minimum payments on Debts. These commitments help calculate how much is available for everyday spending.', route: '#/fixed-expenses', action: 'Open Fixed Expenses' },
-    { title: 'Track everyday spending', message: 'Record purchases on Transactions and check Left to spend. Choose Add funds in Spending budget for extra money, or Manage buffer for opening balances. Adding spending funds does not automatically withdraw money from Savings.', route: '#/day-to-day', action: 'Open Transactions' },
-    { title: 'Build savings and track borrowing', message: 'Create savings pots and record emergency fund balances on Savings. If you borrow from a reserve, use Borrowing & Repayments and record repayments there so your balances stay accurate.', route: '#/savings', action: 'Open Savings' },
-    { title: 'See the bigger picture', message: 'Add assets and investments on Wealth, set targets on Goals, and review your monthly Reports. Dashboard balances are current; year-to-date totals are money flowing during the year. Empty figures become useful as you add your own records.', route: '#/reports', action: 'Open Reports' },
+    { title: 'Welcome to WealthRoute', message: "Let's get your money organised, one step at a time. You can explore each page as we go, or skip these messages and return to them in Settings.", route: '/dashboard', action: 'Open Dashboard' },
+    { title: 'Start with income and payday', message: 'Add your income sources on Income. Set your usual payday in Settings, then use I\'ve been paid when your salary arrives. Your budget cycle follows your payday, not necessarily the calendar month.', route: '/income', action: 'Open Income' },
+    { title: 'Plan your commitments', message: 'Add recurring bills on Fixed Expenses, planned variable costs on Budget, and balances and minimum payments on Debts. These commitments help calculate how much is available for everyday spending.', route: '/fixed-expenses', action: 'Open Fixed Expenses' },
+    { title: 'Track everyday spending', message: 'Record purchases on Transactions and check Left to spend. Choose Add funds in Spending budget for extra money, or Manage buffer for opening balances. Adding spending funds does not automatically withdraw money from Savings.', route: '/day-to-day', action: 'Open Transactions' },
+    { title: 'Build savings and track borrowing', message: 'Create savings pots and record emergency fund balances on Savings. If you borrow from a reserve, use Borrowing & Repayments and record repayments there so your balances stay accurate.', route: '/savings', action: 'Open Savings' },
+    { title: 'See the bigger picture', message: 'Add assets and investments on Wealth, set targets on Goals, and review your monthly Reports. Dashboard balances are current; year-to-date totals are money flowing during the year. Empty figures become useful as you add your own records.', route: '/reports', action: 'Open Reports' },
   ];
 }
 
@@ -14027,14 +14064,16 @@ async function ensureReleaseNotification() {
     type: 'release',
     title: APP_RELEASE.title,
     message: APP_RELEASE.summary,
-    href: '#/settings',
+    href: '/settings',
     createdAt: new Date().toISOString(),
   }, { merge: true });
 }
 
 function bootApp() {
-  if (!window.location.hash || window.location.hash === '#') {
-    window.location.hash = '#/dashboard';
+  if (window.location.hash?.startsWith('#/')) {
+    window.history.replaceState({ wealthRoute: true }, '', window.location.hash.slice(1) + window.location.search);
+  } else if (!window.location.pathname || window.location.pathname === '/' || window.location.pathname === '/index.html') {
+    window.history.replaceState({ wealthRoute: true }, '', '/dashboard' + window.location.search);
   }
   resetViewportZoom();
   WR.ui.renderShell();
@@ -14051,7 +14090,7 @@ function bootApp() {
       const dateChanged = today !== lastPaydayCheck;
       lastPaydayCheck = today;
       if (WR.ui.syncBudgetMonth()) WR.ui.buildSnapshot(WR.ui.currentBudgetMonth()).then(() => WR.ui.reRenderCurrentRoute()).catch(error => WR.ui.notify(error.message, 'error'));
-      else if (dateChanged && window.location.hash === '#/dashboard') WR.ui.reRenderCurrentRoute();
+      else if (dateChanged && (window.location.pathname === '/dashboard' || window.location.pathname === '/')) WR.ui.reRenderCurrentRoute();
     };
     WR.ui.syncBudgetMonth();
     WR.ui._paydayWatcher = setInterval(refreshPayday, 60000);
@@ -14126,6 +14165,10 @@ async function clearAppShellCacheAndReload() {
     );
   }
   const url = new URL(window.location.href);
+  if (url.hash.startsWith('#/')) {
+    url.pathname = `${url.pathname.replace(/\/$/, '')}${url.hash.slice(1)}`;
+    url.hash = '';
+  }
   url.searchParams.set('wr-refresh', String(Date.now()));
   window.location.replace(url.href);
 }

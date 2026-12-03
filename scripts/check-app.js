@@ -86,19 +86,20 @@ assert.throws(() => usernameContext.normalizeUsername('name\nwith newline'), /Us
 assert.throws(() => usernameContext.normalizeUsername('a'.repeat(31)), /Username must be 3-30 characters/);
 
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
-assert.match(serviceWorkerSource, /wealthroute-shell-v215/);
+assert.match(serviceWorkerSource, /wealthroute-shell-v216/);
+assert.doesNotMatch(html, /href="#\//, 'App navigation links must use clean paths.');
 assert.match(html, /\.position-card::before\s*\{[\s\S]*?repeating-radial-gradient/);
 assert.match(html, /\.position-card\s*\{[\s\S]*?color-mix\(in srgb, var\(--accent\)/);
 assert.match(serviceWorkerSource, /notificationclick/);
 assert.match(serviceWorkerSource, /addEventListener\('push'/);
-assert.match(html, /id="notification-shortcut"[^>]+href="#\/notifications"/);
-assert.match(html, /id="ask-ai-shortcut"[^>]+href="#\/assistant"/);
-assert.match(html, /id="settings-shortcut"[^>]+href="#\/settings"/);
+assert.match(html, /id="notification-shortcut"[^>]+href="\/notifications"/);
+assert.match(html, /id="ask-ai-shortcut"[^>]+href="\/assistant"/);
+assert.match(html, /id="settings-shortcut"[^>]+href="\/settings"/);
 assert.match(html, /const MONEY_NAV_ITEMS = \[/);
 assert.match(html, /const PLANNING_NAV_ITEMS = \[/);
 assert.match(html, /const INSIGHT_NAV_ITEMS = \[/);
 assert.match(html, /const NAV_ITEMS = \[\.\.\.MONEY_NAV_ITEMS, \.\.\.PLANNING_NAV_ITEMS, \.\.\.INSIGHT_NAV_ITEMS, NOTIFICATIONS_NAV_ITEM, SETTINGS_NAV_ITEM\]/);
-assert.match(html, /const HORIZONTAL_NAV_HASHES = \['#\/dashboard', '#\/transactions', '#\/debts', '#\/savings', '#\/wealth'\]/);
+assert.match(html, /const HORIZONTAL_NAV_PATHS = \['\/dashboard', '\/transactions', '\/debts', '\/savings', '\/wealth'\]/);
 assert.match(html, /navSection\('Money', MONEY_NAV_ITEMS\)[\s\S]*navSection\('Planning', PLANNING_NAV_ITEMS\)[\s\S]*navSection\('Insights', INSIGHT_NAV_ITEMS\)[\s\S]*nav-divider/);
 assert.ok(!functions.get('renderShell').includes('${navLink(NOTIFICATIONS_NAV_ITEM)}'));
 assert.ok(!functions.get('renderShell').includes('${navLink(SETTINGS_NAV_ITEM)}'));
@@ -125,13 +126,13 @@ vm.runInNewContext(functions.get('renderDashboardSetupChecklist'), setupContext)
 const emptySetup = setupContext.getDashboardSetupSteps({ cashflow: {}, budgetLines: [] });
 assert.equal(emptySetup.length, 3);
 assert.equal(emptySetup.map(step => step.complete).join(','), 'false,false,false');
-assert.equal(emptySetup[0].href, '#/income');
-assert.equal(emptySetup[1].href, '#/transactions');
-assert.equal(emptySetup[2].href, '#/variable-expenses');
+assert.equal(emptySetup[0].href, '/income');
+assert.equal(emptySetup[1].href, '/transactions');
+assert.equal(emptySetup[2].href, '/variable-expenses');
 const checklistMarkup = setupContext.renderDashboardSetupChecklist(emptySetup);
 assert.match(checklistMarkup, /role="progressbar" aria-label="Getting started progress"/);
 assert.match(checklistMarkup, /class="quick-setup-steps" aria-label="Getting started checklist"/);
-assert.match(checklistMarkup, /href="#\/income">Next: Add income/);
+assert.match(checklistMarkup, /href="\/income">Next: Add income/);
 const partialSetup = setupContext.getDashboardSetupSteps({
   cashflow: { income: 2500, totalExpenses: 0 },
   budgetLines: [{ type: 'income', budgetAmount: 2500 }, { type: 'variable', budgetAmount: 0 }],
@@ -644,7 +645,7 @@ async function checkAppRefreshCacheScope() {
         delete: async (name) => { deleted.push(name); return true; },
       },
       location: {
-        href: 'https://example.com/wealth-route/?month=2026-11#/dashboard',
+        href: 'https://wealth-route.pages.dev/?month=2026-11#/dashboard',
         replace: (url) => { reloadedUrl = url; },
       },
     },
@@ -654,7 +655,8 @@ async function checkAppRefreshCacheScope() {
   const refreshUrl = new URL(reloadedUrl);
   assert.equal(refreshUrl.searchParams.get('month'), '2026-11', 'Refresh must preserve existing query parameters.');
   assert.ok(refreshUrl.searchParams.has('wr-refresh'), 'Refresh must bypass stale document caches.');
-  assert.equal(refreshUrl.hash, '#/dashboard', 'Refresh must preserve the current route.');
+  assert.equal(refreshUrl.pathname, '/dashboard', 'Refresh must preserve the current clean route.');
+  assert.equal(refreshUrl.hash, '', 'Refresh must remove legacy hash routes.');
   console.log('App refresh clears only WealthRoute caches and reloads the current route without stale document caching.');
 }
 checkAppRefreshCacheScope().catch(error => { console.error(error); process.exitCode = 1; });
@@ -1555,9 +1557,9 @@ async function checkRouteRaces() {
   let finishFirst;
   let renders = 0;
   const routeContext = {
-    lastRoutedHash: '', navigationId: 0, SKELETON_HTML: 'Loading',
-    ROUTES: { '#/income': 'renderIncome', '#/settings': 'renderSettings' },
-    window: { location: { hash: '#/income' }, scrollY: 0, scrollTo(_horizontal, vertical) { this.scrollY = vertical; } },
+    lastRoutedPath: '', navigationId: 0, SKELETON_HTML: 'Loading',
+    ROUTES: { '/income': 'renderIncome', '/settings': 'renderSettings' },
+    window: { location: { pathname: '/income', search: '', hash: '' }, scrollY: 0, scrollTo(_horizontal, vertical) { this.scrollY = vertical; } },
     document: { getElementById: () => current }, console: { error() {} },
     WR: { account: { isConfigured: () => false }, saves: { state: { pending: 0 } }, ui: {
       setActiveNav() {}, captureFormDrafts() {}, escapeText: context.escapeText,
@@ -1575,15 +1577,15 @@ async function checkRouteRaces() {
   assert.equal(current.markup, 'new');
   assert.equal(current.inert, false);
   routeContext.window.scrollY = 420;
-  routeContext.window.location.hash = '#/settings';
+  routeContext.window.location.pathname = '/settings';
   await routeContext.handleRoute();
   assert.equal(current.markup, 'settings');
   assert.equal(headingFocused, true);
   assert.equal(routeContext.window.scrollY, 0);
-  routeContext.window.location.hash = '#/income';
+  routeContext.window.location.pathname = '/income';
   await routeContext.handleRoute();
   assert.equal(routeContext.window.scrollY, 420);
-  routeContext.window.location.hash = '#/settings';
+  routeContext.window.location.pathname = '/settings';
   routeContext.WR.ui.renderSettings = async () => { throw Error('<img src=x onerror=alert(1)>'); };
   await routeContext.handleRoute();
   assert.ok(current.markup.includes('&lt;img'));
@@ -2155,7 +2157,7 @@ async function checkPullRefresh() {
   let renders = 0;
   let duringRead = () => {};
   const refreshContext = {
-    navigator: { onLine: true }, window: { location: { hash: '#/dashboard' } },
+    navigator: { onLine: true }, window: { location: { pathname: '/dashboard', search: '' } },
     WR: {
       account: { getCurrentUser: () => user },
       saves: { state: { pending: 0 } },
@@ -2180,7 +2182,7 @@ async function checkPullRefresh() {
   await assert.rejects(refreshContext.refreshCurrentPage(), /offline/);
   assert.equal(reads, 1);
   refreshContext.navigator.onLine = true;
-  duringRead = () => { refreshContext.window.location.hash = '#/settings'; };
+  duringRead = () => { refreshContext.window.location.pathname = '/settings'; };
   await refreshContext.refreshCurrentPage();
   assert.equal(renders, 1);
   duringRead = () => { user = { uid: 'different-user' }; };
