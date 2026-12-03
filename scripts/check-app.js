@@ -2715,6 +2715,9 @@ async function checkPaydayBudget() {
   paydayContext.WR.ui.renderIncomeAllocation = paydayContext.renderIncomeAllocation;
   await paydayContext.renderIncome({ querySelector: () => ({ addEventListener() {} }), querySelectorAll: () => [] });
   assert.ok(paydayMarkup.includes('id="income-total">ZAR 8000.00'));
+  assert.ok(paydayMarkup.indexOf('id="income-add-form"') < paydayMarkup.indexOf('class="income-allocation"'));
+  assert.ok(paydayMarkup.includes('class="table-wrap income-table-wrap"'));
+  assert.ok(paydayMarkup.includes('data-label="Start month"'));
   assert.ok(paydayMarkup.includes('class="income-allocation-total">ZAR 8000.00'));
   assert.ok(paydayMarkup.includes('class="income-allocation-amount" data-percentage="50">ZAR 4000.00'));
   assert.ok(paydayMarkup.includes('class="income-allocation-amount" data-percentage="30">ZAR 2400.00'));

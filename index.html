@@ -964,11 +964,41 @@ h3 { font-size: 0.95rem; font-weight: 600; margin: 1rem 0 0.5rem; }
 .income-cycle-note-copy { max-width: 80ch; margin: 0.4rem 0 0; color: var(--muted); font-size: 0.84rem; line-height: 1.5; overflow-wrap: anywhere; }
 .income-cycle-note-copy strong { color: var(--text); }
 .income-cycle-note-savings { margin-top: 0.25rem; font-size: 0.78rem; }
+.income-add-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 0.75rem; max-width: 76rem; margin: 0.75rem 0 1.5rem; }
+.income-add-form label { display: grid; gap: 0.35rem; min-width: 0; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+.income-add-form input, .income-add-form select { width: 100%; min-width: 0; min-height: 44px; }
+.income-add-form button { min-height: 44px; }
+.income-sources { margin: 1.25rem 0; }
+.income-sources > h2 { margin-top: 0; }
+.income-table-wrap { min-width: 0; }
+.income-table td[data-label] { min-width: 0; }
 @media (max-width: 420px) { .payday-receipt { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) {
   .income-cycle-note { gap: 0.7rem; padding: 0.85rem; border-radius: 14px; }
   .income-cycle-note-icon { width: 2.35rem; height: 2.35rem; border-radius: 10px; }
   .income-cycle-note-dates { font-size: 0.88rem; }
+}
+@media (max-width: 680px) {
+  .income-add-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .income-add-form label:first-child, .income-add-form button { grid-column: 1 / -1; }
+  .income-table-wrap { overflow: visible; border: 0; background: transparent; }
+  .data-table.income-table { width: 100%; min-width: 0; table-layout: auto; background: transparent; }
+  .income-table thead { display: none; }
+  .income-table tbody { display: grid; gap: 0.75rem; }
+  .income-table tbody tr[data-id] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; margin: 0; padding: 0.8rem; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
+  .income-table tbody tr:not([data-id]) { display: block; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
+  .income-table td { display: grid; gap: 0.2rem; min-width: 0; padding: 0; border: 0; white-space: normal; }
+  .income-table td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: 0.72rem; font-weight: 600; }
+  .income-table td:first-child, .income-table td:last-child { grid-column: 1 / -1; }
+  .income-table td:last-child { display: flex; justify-content: flex-end; }
+  .income-table td:last-child::before { display: none; }
+  .income-table td input.cell, .income-table td select.cell { min-width: 0; min-height: 42px; padding: 0.4rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-alt); }
+  .income-table td input.cell[data-field="name"] { min-width: 0; }
+}
+@media (max-width: 420px) {
+  .income-add-form { grid-template-columns: minmax(0, 1fr); }
+  .income-add-form label:first-child, .income-add-form button { grid-column: auto; }
+  .income-add-form button { width: 100%; }
 }
   .budget-card-body { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 0.85rem; }
 .budget-card-body > div:first-child { min-width: 0; }
@@ -7827,14 +7857,14 @@ WR.ui = WR.ui || {};
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((item) => `
         <tr data-id="${WR.ui.escapeText(item.id)}">
-          <td><input class="cell" data-field="name" value="${WR.ui.escapeText(item.name || '')}"></td>
-          <td><input class="cell num" data-field="amount" type="number" step="0.01" min="0" value="${WR.ui.escapeText(item.amount || 0)}"></td>
-          <td><select class="cell" data-field="frequency">${recurringFrequencyOptions(item.frequency || 'monthly')}</select></td>
-          <td><input class="cell" data-field="startMonth" type="month" value="${WR.ui.escapeText(item.startMonth || `${year}-01`)}"></td>
-          <td><input class="cell" data-field="endMonth" type="month" value="${WR.ui.escapeText(item.endMonth || `${year}-12`)}"></td>
-          <td><input class="cell" data-field="advanceAmount" type="number" step="0.01" min="0" value="${WR.ui.escapeText(adjustments[item.id]?.advanceAmount || 0)}" ${active.some(source => source.id === item.id) ? '' : 'disabled'}></td>
-          <td><input class="cell" data-field="savingsAmount" type="number" step="0.01" min="0" value="${WR.ui.escapeText(savingsTaken(item.id))}" ${active.some(source => source.id === item.id) ? '' : 'disabled'}></td>
-          <td><button class="link-btn delete-income" data-id="${WR.ui.escapeText(item.id)}">Delete</button></td>
+          <td data-label="Source"><input class="cell" data-field="name" value="${WR.ui.escapeText(item.name || '')}"></td>
+          <td data-label="Amount (${profile.baseCurrency})"><input class="cell num" data-field="amount" type="number" step="0.01" min="0" value="${WR.ui.escapeText(item.amount || 0)}"></td>
+          <td data-label="Frequency"><select class="cell" data-field="frequency">${recurringFrequencyOptions(item.frequency || 'monthly')}</select></td>
+          <td data-label="Start month"><input class="cell" data-field="startMonth" type="month" value="${WR.ui.escapeText(item.startMonth || `${year}-01`)}"></td>
+          <td data-label="End month"><input class="cell" data-field="endMonth" type="month" value="${WR.ui.escapeText(item.endMonth || `${year}-12`)}"></td>
+          <td data-label="Advance"><input class="cell" data-field="advanceAmount" type="number" step="0.01" min="0" value="${WR.ui.escapeText(adjustments[item.id]?.advanceAmount || 0)}" ${active.some(source => source.id === item.id) ? '' : 'disabled'}></td>
+          <td data-label="Savings taken"><input class="cell" data-field="savingsAmount" type="number" step="0.01" min="0" value="${WR.ui.escapeText(savingsTaken(item.id))}" ${active.some(source => source.id === item.id) ? '' : 'disabled'}></td>
+          <td data-label=""><button class="link-btn delete-income" data-id="${WR.ui.escapeText(item.id)}">Delete</button></td>
         </tr>`)
       .join('');
     const totalIncome = incomes
@@ -7847,12 +7877,16 @@ WR.ui = WR.ui || {};
       <div class="stat-grid">
         <div class="stat"><span class="stat-label">Total income</span><span class="stat-value" id="income-total">${profile.baseCurrency} ${WR.ui.fmt(totalIncome)}</span></div>
       </div>
-      ${WR.ui.renderIncomeAllocation(totalIncome, profile.baseCurrency)}
       <div class="income-payday">${WR.ui.renderPaydayReceipt(snapshot)}</div>
-      <table class="data-table income-table">
-        <thead><tr><th>Source</th><th>Amount (${profile.baseCurrency})</th><th>Frequency</th><th>Start month</th><th>End month</th><th>Advance</th><th>Savings taken</th><th></th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="8" class="empty">No income sources.</td></tr>'}</tbody>
-      </table>
+      <section class="income-sources" aria-labelledby="income-sources-heading">
+        <h2 id="income-sources-heading">Income sources</h2>
+        <div class="table-wrap income-table-wrap">
+          <table class="data-table income-table">
+            <thead><tr><th>Source</th><th>Amount (${profile.baseCurrency})</th><th>Frequency</th><th>Start month</th><th>End month</th><th>Advance</th><th>Savings taken</th><th></th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="8" class="empty">No income sources.</td></tr>'}</tbody>
+          </table>
+        </div>
+      </section>
       <aside class="income-cycle-note" aria-label="Pay cycle guidance">
         <span class="income-cycle-note-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 15h.01M12 15h.01M16 15h.01"/></svg>
@@ -7868,15 +7902,16 @@ WR.ui = WR.ui || {};
       </aside>
 
       <h3>Add income source</h3>
-      <form id="income-add-form" class="inline-form">
-        <input name="recordName" placeholder="Salary, side business, rental" required>
-        <input name="amount" type="number" step="0.01" min="0" placeholder="Amount" required>
-        <select name="frequency">${recurringFrequencyOptions('monthly')}</select>
-        <input name="startMonth" type="month" value="${WR.ui.escapeText(defaultStartMonth)}">
-        <input name="endMonth" type="month" value="${WR.ui.escapeText(year)}-12">
+      <form id="income-add-form" class="income-add-form">
+        <label>Income source<input name="recordName" placeholder="Salary, side business, rental" required></label>
+        <label>Amount (${profile.baseCurrency})<input name="amount" type="number" step="0.01" min="0" required></label>
+        <label>Frequency<select name="frequency">${recurringFrequencyOptions('monthly')}</select></label>
+        <label>Start month<input name="startMonth" type="month" value="${WR.ui.escapeText(defaultStartMonth)}"></label>
+        <label>End month<input name="endMonth" type="month" value="${WR.ui.escapeText(year)}-12"></label>
         <button type="submit">Add</button>
       </form>
       <p id="income-form-message" class="warning"></p>
+      ${WR.ui.renderIncomeAllocation(totalIncome, profile.baseCurrency)}
     `);
 
     WR.ui.bindPaydayReceipt(container, snapshot, () => renderIncome(container, true));
