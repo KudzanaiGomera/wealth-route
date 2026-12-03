@@ -86,7 +86,7 @@ assert.throws(() => usernameContext.normalizeUsername('name\nwith newline'), /Us
 assert.throws(() => usernameContext.normalizeUsername('a'.repeat(31)), /Username must be 3-30 characters/);
 
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
-assert.match(serviceWorkerSource, /wealthroute-shell-v216/);
+assert.match(serviceWorkerSource, /wealthroute-shell-v217/);
 assert.doesNotMatch(html, /href="#\//, 'App navigation links must use clean paths.');
 assert.match(html, /\.position-card::before\s*\{[\s\S]*?repeating-radial-gradient/);
 assert.match(html, /\.position-card\s*\{[\s\S]*?color-mix\(in srgb, var\(--accent\)/);
@@ -158,6 +158,21 @@ assert.match(functions.get('renderNotificationSettings'), /notification-quiet-st
 assert.match(functions.get('renderNotificationSettings'), /notification-bills/);
 assert.match(functions.get('renderNotificationSettings'), /Settings saved on this device, but background delivery could not be updated/);
 assert.match(functions.get('syncBillReminders'), /daysAway >= -7/);
+const amountContext = {};
+vm.runInNewContext(functions.get('parseEnteredAmount'), amountContext);
+assert.equal(amountContext.parseEnteredAmount('1234,56'), 1234.56);
+assert.equal(amountContext.parseEnteredAmount('1,234'), 1234);
+assert.equal(amountContext.parseEnteredAmount('1,234,567'), 1234567);
+assert.equal(amountContext.parseEnteredAmount('1.234,56'), 1234.56);
+assert.equal(amountContext.parseEnteredAmount('1,234.56'), 1234.56);
+assert.ok(Number.isNaN(amountContext.parseEnteredAmount('1,2,3')));
+assert.match(functions.get('renderDayToDay'), /name="amount" type="text" inputmode="text"/);
+assert.match(functions.get('bindSpendingFunds'), /name="amount" type="text" inputmode="text"/);
+assert.match(functions.get('renderDashboard'), /Estimated left to spend/);
+assert.match(functions.get('renderDashboard'), /Estimated over budget by/);
+assert.match(functions.get('renderSpendingFunds'), /Estimated left to spend/);
+assert.match(functions.get('renderSpendingFunds'), /Estimated over budget by/);
+assert.match(functions.get('renderSpendingFunds'), /<dt>Spent<\/dt>/);
 const notificationContext = { Date, setTimeout, clearTimeout, WR: { account: { getCurrentUser: () => ({ uid: 'test-user' }) } }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
 const storedPreferences = new Map();
 notificationContext.STORAGE_PREFIX = 'wr_notification_preferences_';
@@ -324,6 +339,7 @@ if (!process.argv.includes('--tutorial-only')) {
   summaryContext.WR.ui.fmt = value => Number(value).toFixed(2);
   const verifiedFigures = summaryContext.renderAssistantFigures(realFigureSummary);
   assert.ok(verifiedFigures.includes('Debt payments reserved'));
+  assert.ok(verifiedFigures.includes('Estimated left to spend'));
   assert.ok(verifiedFigures.includes('1390.25'));
   assert.ok(verifiedFigures.includes('390 / 1000'));
   assert.equal(summaryContext.renderAssistantFigures(null), '', 'Older chats remain readable without a stored summary');
@@ -411,6 +427,53 @@ if (!process.argv.includes('--tutorial-only')) {
   assert.match(pushMigration, /notification_push_deliveries/);
   console.log('Background push endpoint validation, quiet hours, scheduled delivery and D1 schema checks passed.');
   async function checkAssistantProtection() {
+    const releaseDocuments = new Map();
+    const releaseWrites = [];
+    const releaseApi = {
+      doc: (_db, ...parts) => parts.join('/'),
+      runTransaction: async (_db, operation) => operation({
+        get: async ref => ({ exists: () => releaseDocuments.has(ref) }),
+        set: (ref, data) => { releaseWrites.push(ref); releaseDocuments.set(ref, data); },
+      }),
+    };
+    const releaseContext = {
+      APP_RELEASE: { version: 'test', title: 'Release test', summary: 'Test release' },
+      WR: { account: {
+        getCurrentUser: () => ({ uid: 'test-user' }),
+        getFirestoreApi: () => releaseApi,
+        getDb: () => ({}),
+      } },
+    };
+    vm.runInNewContext(functions.get('ensureReleaseNotification'), releaseContext);
+    await releaseContext.ensureReleaseNotification();
+    const releaseId = 'users/test-user/notifications/release-test';
+    assert.equal(releaseWrites.length, 1);
+    assert.equal(releaseDocuments.get(releaseId).readAt, null);
+    const releaseReadAt = new Date().toISOString();
+    releaseDocuments.set(releaseId, { ...releaseDocuments.get(releaseId), readAt: releaseReadAt });
+    await releaseContext.ensureReleaseNotification();
+    assert.equal(releaseWrites.length, 1, 'Existing release notifications must not be rewritten on login');
+    assert.equal(releaseDocuments.get(releaseId).readAt, releaseReadAt, 'A read release notification must stay read');
+    const dueNotificationId = 'users/test-user/notifications/bill-fixedExpenses-rent-2026-11';
+    const dueReadAt = new Date().toISOString();
+    const dueDocuments = new Map([[dueNotificationId, { readAt: dueReadAt }]]);
+    const dueContext = {
+      userId: 'test-user',
+      WR: { account: {
+        getCurrentUser: () => ({ uid: 'test-user' }),
+        getFirestoreApi: () => ({
+          doc: (_db, ...parts) => parts.join('/'),
+          getDoc: async ref => ({ exists: () => dueDocuments.has(ref) }),
+        }),
+        getDb: () => ({}),
+      } },
+      queuePushReminders: async () => {},
+    };
+    vm.runInNewContext(functions.get('syncBillReminders'), dueContext);
+    await dueContext.syncBillReminders([{
+      repo: 'fixedExpenses', id: 'rent', monthKey: '2026-11', paid: false, daysAway: 0,
+    }]);
+    assert.equal(dueDocuments.get(dueNotificationId).readAt, dueReadAt, 'Read due notifications must not be recreated or reset');
     await checkPushRequestValidation();
     let calls = 0;
     const usage = new Map();
@@ -1393,7 +1456,7 @@ async function checkQuickExpenseRetry() {
     ui: { notify() {}, submitWithFeedback: async (_form, operation) => { await operation(); return success; } },
   } };
   vm.createContext(quickContext);
-  vm.runInContext(functions.get('bindSpendingEntry'), quickContext);
+  vm.runInContext(`${functions.get('parseEnteredAmount')}\n${functions.get('bindSpendingEntry')}`, quickContext);
   quickContext.bindSpendingEntry({ querySelector: () => null }, 'last-category-test', async () => {});
   quickContext.bindSpendingEntry({ isConnected: true, querySelector: () => form }, 'last-category-test', async () => { refreshed += 1; });
   const event = { preventDefault() {}, target: form, currentTarget: form };
@@ -1699,7 +1762,7 @@ async function checkTransactionLayout() {
     document: { getElementById: () => ({ addEventListener() {} }) },
   };
   vm.createContext(layoutContext);
-  vm.runInContext(`${functions.get('renderSpendingFunds')}\n${functions.get('findRecurringSpendPatterns')}\n${functions.get('bindSpendingEntry')}\n${functions.get('renderDayToDay')}`, layoutContext);
+  vm.runInContext(`${functions.get('parseEnteredAmount')}\n${functions.get('renderSpendingFunds')}\n${functions.get('findRecurringSpendPatterns')}\n${functions.get('bindSpendingEntry')}\n${functions.get('renderDayToDay')}`, layoutContext);
   layoutContext.WR.ui.renderSpendingFunds = layoutContext.renderSpendingFunds;
   const nextDate = { hidden: false, classList: { contains: () => true } };
   const secondRow = { hidden: false, classList: { contains: () => false }, nextElementSibling: nextDate };
@@ -1753,7 +1816,7 @@ async function checkTransactionLayout() {
   assert.ok(!markup.includes('coveredByBudget'));
   assert.ok(!markup.includes('Reserved expense'));
   assert.ok(!markup.includes('day-balance-form'));
-  assert.ok(markup.includes('<dt>Left to spend</dt><dd>ZAR 5023.00'));
+  assert.ok(markup.includes('<dt>Estimated left to spend</dt><dd>ZAR 5023.00'));
   assert.equal((markup.match(/class="day-category-row/g) || []).length, 1);
   assert.ok(markup.includes('class="day-category-list" role="list"'));
   assert.ok(markup.includes('aria-label="Filter activity by date"'));
@@ -2214,7 +2277,7 @@ async function checkPaydayBudget() {
   };
   const paydayContext = { WR: { ui: {}, account: { getCurrentUser: () => ({ uid: 'payday-test' }), getFirestoreApi: () => api, getDb: () => ({}) } } };
   vm.createContext(paydayContext);
-  vm.runInContext(['currentMonthKey', 'previousMonthKey', 'nextMonthKey', 'payCycleDates', 'currentBudgetMonth', 'syncBudgetMonth', 'calculatePayCycleFunding', 'calculateBudgetRemainingPercentage', 'calculatePayCycleBudget', 'ensurePaydayRollover', 'confirmPayday', 'savePayCycle', 'savePayAdvance', 'saveSpendingFunds', 'renderSpendingFunds'].map(name => functions.get(name)).join('\n'), paydayContext);
+  vm.runInContext([functions.get('parseEnteredAmount'), ...['currentMonthKey', 'previousMonthKey', 'nextMonthKey', 'payCycleDates', 'currentBudgetMonth', 'syncBudgetMonth', 'calculatePayCycleFunding', 'calculateBudgetRemainingPercentage', 'calculatePayCycleBudget', 'ensurePaydayRollover', 'confirmPayday', 'savePayCycle', 'savePayAdvance', 'saveSpendingFunds', 'renderSpendingFunds'].map(name => functions.get(name))].join('\n'), paydayContext);
   Object.assign(paydayContext.WR.ui, { payCycleDates: paydayContext.payCycleDates, currentBudgetMonth: paydayContext.currentBudgetMonth, previousMonthKey: paydayContext.previousMonthKey, syncBudgetMonth: paydayContext.syncBudgetMonth, calculatePayCycleFunding: paydayContext.calculatePayCycleFunding, calculatePayCycleBudget: paydayContext.calculatePayCycleBudget });
   const funding = { expectedIncome: 10000, advanceAmount: 2000, fixedAmount: 1500, variableAmount: 500, debtAmount: 1000, allocations: [{ potId: 'holiday', amount: 1000 }] };
   assert.equal(paydayContext.calculatePayCycleFunding(funding).budget, 4000);
@@ -2644,7 +2707,7 @@ async function checkPaydayBudget() {
   paydayContext.WR.ui._paydayProfile = null;
   paydayContext.WR.ui._paydayCycles = [];
   assert.ok(!functions.get('renderDashboard').includes('since last recorded snapshot'));
-  assert.ok(functions.get('renderDashboard').includes("s.dayToDaySummary.currentBalance < 0 ? 'Over budget by' : 'Left to spend'"));
+  assert.ok(functions.get('renderDashboard').includes("s.dayToDaySummary.currentBalance < 0 ? 'Estimated over budget by' : 'Estimated left to spend'"));
   assert.ok(functions.get('renderDashboard').includes('aria-label="Net worth summary"'));
   assert.ok(functions.get('renderDashboard').includes('${fmt(s.netWorth.totalAssets)}</span>'));
   assert.ok(functions.get('renderDashboard').includes('${fmt(s.netWorth.totalLiabilities)}</span>'));
@@ -2683,7 +2746,7 @@ async function checkPaydayBudget() {
   assert.ok(fundsMarkup.startsWith('<section class="spending-funds"'));
   assert.ok(fundsMarkup.includes('id="spending-funds-toggle" class="spending-add-funds"'));
   assert.ok(fundsMarkup.includes('<dt>Spent</dt><dd>ZAR 800.00</dd>'));
-  assert.ok(fundsMarkup.includes('<dt>Left to spend</dt><dd>ZAR 2000.00</dd>'));
+  assert.ok(fundsMarkup.includes('<dt>Estimated left to spend</dt><dd>ZAR 2000.00</dd>'));
   assert.ok(fundsMarkup.includes('<summary>Manage buffer</summary>'));
   assert.ok(fundsMarkup.includes('<summary>Budget breakdown</summary>'));
   assert.ok(fundsMarkup.includes('>Added funds</span>'));
@@ -2692,7 +2755,7 @@ async function checkPaydayBudget() {
   assert.equal(fundsSnapshot.payCycleBudget.added, 300);
   assert.equal(fundsSnapshot.paydayRecord.bufferDeposits.legacy.amount, 100);
   const deficitMarkup = paydayContext.renderSpendingFunds({ ...fundsSnapshot, payCycleBudget: { ...fundsSnapshot.payCycleBudget, remaining: -100, remainingPct: 0 } }, [], []);
-  assert.ok(deficitMarkup.includes('<dt>Over budget by</dt><dd>ZAR 100.00</dd>'));
+  assert.ok(deficitMarkup.includes('<dt>Estimated over budget by</dt><dd>ZAR 100.00</dd>'));
   assert.ok(!functions.get('buildSnapshot').includes("name: 'Income adjustments'"));
   assert.ok(functions.get('renderDashboard').includes('const budgetSpent = s.payCycleBudget.spent;'));
   assert.ok(functions.get('renderDashboard').includes('const monthlySurplus = s.payCycleBudget.available;'));

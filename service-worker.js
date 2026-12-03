@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wealthroute-shell-v216';
+const CACHE_NAME = 'wealthroute-shell-v217';
 const APP_SHELL = [
   './',
   './index.html',

@@ -96,7 +96,7 @@ need to clear the app cache manually.
   legacy debt entries without dates follow their assigned budget month; confirmed
   pot transfers and emergency contributions use their recorded dates. Bills
   marked paid use their recorded monthly amount unless linked Activity supplies
-  the payment amount. This chart does not change Left to spend or stored balances.
+  the payment amount. This chart does not change estimated left to spend or stored balances.
 - **Dashboard privacy:** the eye button hides or shows all dashboard amounts,
   monetary deltas, chart contents, debt progress details, and financial
   recommendation details together. The preference is remembered on this
@@ -172,10 +172,10 @@ stay linked to their pages. Updating the budget does not mark a debt as paid.
 **Total spending budget = base spending budget + allocated buffer + extra funds
 received during the pay cycle - previous shortfall carried forward.**
 
-**Left to spend = total spending budget - transaction spending.**
-Overspending is displayed as **Over budget by** with a positive amount, without
-hiding or erasing the underlying deficit. Spending itself is the sum of recorded
-expenses, not a value inferred from the remaining balance.
+**Estimated left to spend = total spending budget - recorded transaction spending.**
+Overspending is displayed as **Estimated over budget by** with a positive amount,
+without hiding or erasing the underlying deficit. Since purchases are entered
+manually, this is an estimate; **Spent** remains the total of recorded expenses.
 
 Savings taken only reduces the spending budget. Add that money
 to the chosen savings pots manually on Savings. Increasing, reducing, or
@@ -198,8 +198,11 @@ The spending-funds section displays the opening balance beside the allocation fo
 and auto-use switch on desktop, stacking them on phones. Balance correction
 is collapsed until requested; all controls remain keyboard accessible.
 The always-visible **Spending budget** summary shows total budget, spent, and
-left to spend (or over budget). **Add funds** opens the funding form beside the
-summary. Funding history is not displayed; recorded entries remain intact.
+estimated left to spend (or estimated over budget). **Add funds** opens the
+funding form beside the summary. Funding history is not displayed; recorded
+entries remain intact.
+Quick-expense and add-funds amount fields accept comma grouping (1,000) and
+decimal-comma input (1,50).
 **Budget breakdown** contains base-budget and added-funds
 corrections, while **Manage buffer** keeps occasional balance maintenance separate.
 **Add funds** records a positive amount, source, and date within

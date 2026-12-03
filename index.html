@@ -971,6 +971,8 @@ h3 { font-size: 0.95rem; font-weight: 600; margin: 1rem 0 0.5rem; }
   .income-cycle-note-dates { font-size: 0.88rem; }
 }
   .budget-card-body { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 0.85rem; }
+.budget-card-body > div:first-child { min-width: 0; }
+.budget-card .stat-label { display: block; overflow-wrap: anywhere; }
 .budget-card .hero-value { display: block; font: 500 2rem/1.2 var(--font-serif); margin-top: 0.3rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .budget-card .hero-value.negative { color: var(--danger); }
 .budget-ring { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: conic-gradient(var(--budget-color) var(--spent), var(--border) 0); }
@@ -1766,7 +1768,7 @@ h3 { font-size: 0.95rem; font-weight: 600; margin: 1rem 0 0.5rem; }
 .spending-budget-summary > div { min-width: 0; padding: 1.15rem; align-self: stretch; }
 .spending-budget-summary > div:first-child { padding-left: 0; }
 .spending-budget-summary > div:nth-child(2) { border-left: 1px solid var(--border); }
-.spending-budget-summary dt { color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+.spending-budget-summary dt { color: var(--muted); font-size: 0.82rem; line-height: 1.45; overflow-wrap: anywhere; }
 .spending-budget-summary dd { margin: 0.4rem 0 0; font-size: 1.5rem; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .spending-budget-summary .budget-remaining { border-left: 3px solid var(--accent); background: var(--panel-alt); background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
 .spending-budget-summary .budget-remaining dt { color: var(--text); font-weight: 600; }
@@ -6947,7 +6949,7 @@ WR.ui = WR.ui || {};
           <h2>Budget period</h2>
           <p class="budget-period">${escapeText(budgetPeriod)}</p>
           <div class="budget-card-body">
-            <div><span class="stat-label">${s.dayToDaySummary.currentBalance < 0 ? 'Over budget by' : 'Left to spend'}</span><span class="hero-value ${s.dayToDaySummary.currentBalance < 0 ? 'negative' : ''}">${currency} ${fmt(Math.abs(s.dayToDaySummary.currentBalance))}</span></div>
+            <div><span class="stat-label">${s.dayToDaySummary.currentBalance < 0 ? 'Estimated over budget by' : 'Estimated left to spend'}</span><span class="hero-value ${s.dayToDaySummary.currentBalance < 0 ? 'negative' : ''}">${currency} ${fmt(Math.abs(s.dayToDaySummary.currentBalance))}</span></div>
             <div data-private-detail>
               <div class="budget-ring" style="--spent: ${spending.barPercentage}%" aria-hidden="true"><span class="budget-ring-label"><strong>${spending.percentage === null ? '--' : `${Math.round(spending.percentage)}%`}</strong><small>used</small></span></div>
             </div>
@@ -7655,11 +7657,26 @@ WR.ui = WR.ui || {};
   }
   WR.ui.saveIncomeBudget = saveIncomeBudget;
 
+  function parseEnteredAmount(value) {
+    const raw = String(value ?? '').trim().replace(/\s/g, '');
+    const comma = raw.lastIndexOf(',');
+    const dot = raw.lastIndexOf('.');
+    let normalized = raw;
+    if (comma >= 0 && dot >= 0) {
+      normalized = comma > dot ? raw.replace(/\./g, '').replace(',', '.') : raw.replace(/,/g, '');
+    } else if (comma >= 0 && /^-?\d{1,3}(?:,\d{3})+$/.test(raw)) {
+      normalized = raw.replace(/,/g, '');
+    } else if (comma >= 0 && (raw.match(/,/g) || []).length === 1) {
+      normalized = raw.replace(',', '.');
+    }
+    return Number(normalized);
+  }
+
   async function saveSpendingFunds(month, id, fields = {}, action = 'create') {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !id || !['create', 'edit', 'delete'].includes(action)) throw new Error('Choose a valid funding entry and budget month.');
     const today = new Date().toISOString().slice(0, 10);
     const dates = WR.ui.payCycleDates(month);
-    const amount = Math.round(Number(fields.amount) * 100) / 100;
+    const amount = Math.round(parseEnteredAmount(fields.amount) * 100) / 100;
     const date = String(fields.date || '');
     const description = String(fields.description || '').trim();
     if (action !== 'delete') {
@@ -7703,7 +7720,7 @@ WR.ui = WR.ui || {};
       <dl class="spending-budget-summary">
         <div><dt>Total budget</dt><dd>${money(budget.available)}</dd></div>
         <div><dt>Spent</dt><dd>${money(budget.spent)}</dd></div>
-        <div class="budget-remaining ${budget.remaining < 0 ? 'over-budget' : ''}"><dt>${budget.remaining < 0 ? 'Over budget by' : 'Left to spend'}</dt><dd>${money(Math.abs(budget.remaining))}</dd></div>
+        <div class="budget-remaining ${budget.remaining < 0 ? 'over-budget' : ''}"><dt>${budget.remaining < 0 ? 'Estimated over budget by' : 'Estimated left to spend'}</dt><dd>${money(Math.abs(budget.remaining))}</dd></div>
       </dl>
       <div class="day-category-meter" role="progressbar" aria-label="Budget remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(budget.remainingPct)}"><span style="--share: ${budget.remainingPct}%"></span></div>
       <details class="day-disclosure spending-budget-breakdown"><summary>Budget breakdown</summary>
@@ -7746,7 +7763,7 @@ WR.ui = WR.ui || {};
           <form id="spending-funds-form" class="inline-form funding-entry-form">
             <label>Date<input name="date" type="date" value="${WR.ui.escapeText(date)}" min="${dates.start}" max="${maxDate}" required></label>
             <label>Source<input name="description" placeholder="Existing cash or recorded withdrawal" required></label>
-            <label>Amount (${WR.ui.escapeText(profile.baseCurrency)})<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+            <label>Amount (${WR.ui.escapeText(profile.baseCurrency)})<input name="amount" type="text" inputmode="text" autocomplete="off" required></label>
             <div class="funding-sheet-actions"><button type="submit">Add funds</button></div>
           </form>
         `);
@@ -8693,7 +8710,7 @@ WR.ui = WR.ui || {};
       return choices.map(([value, label]) => `<option value="${escapeHtml(value)}" ${selected === value ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('');
     };
     const entryMarkup = `<form id="day-add-form" class="day-entry-grid">
-      <label>Amount (${escapeHtml(profile.baseCurrency)})<input name="amount" type="number" inputmode="decimal" value="${escapeHtml(draft.amount)}" step="0.01" min="0.01" required></label>
+      <label>Amount (${escapeHtml(profile.baseCurrency)})<input name="amount" type="text" inputmode="text" autocomplete="off" value="${escapeHtml(draft.amount)}" required></label>
       <label>Category<select name="category">${categoryOptions(draft.category)}</select></label>
       <label>Date<input name="date" type="date" value="${escapeHtml(options.quickEntry && !WR.ui._dayDraft ? today : draft.date)}" required></label>
       <label>Description<input name="description" value="${escapeHtml(draft.description)}" autocomplete="off" ${options.quickEntry ? '' : 'required'}></label>
@@ -9161,7 +9178,7 @@ WR.ui = WR.ui || {};
       const form = event.target;
       const date = form.date.value;
       const category = form.category.value.trim();
-      const amount = Number(form.amount.value);
+      const amount = parseEnteredAmount(form.amount.value);
       const description = form.description.value.trim() || (form.description.required ? '' : category || 'Expense');
       if (!date || !description || !Number.isFinite(amount) || amount <= 0) {
         WR.ui.notify('Enter a date, description, and amount greater than zero.', 'error');
@@ -11641,7 +11658,7 @@ WR.ui = WR.ui || {};
             <li>Budget cycles follow your payday schedule. Recorded early pay changes only that cycle; previous budget history is kept.</li>
             <li>Total income = income sources - advances. Buffer and extra spending funds are not earnings.</li>
             <li>Base spending budget = total income - savings taken - fixed expenses - actual variable expenses - monthly debt minimums.</li>
-            <li>Total spending budget = base spending budget + allocated buffer + extra funds received - previous shortfall. Left to spend = this budget - everyday spending.</li>
+            <li>Total spending budget = base spending budget + allocated buffer + extra funds received - previous shortfall. Estimated left to spend = this budget - recorded everyday spending.</li>
             <li>Manage added funds under Transactions > Spending budget, and opening balances under Manage buffer. Savings balances are updated separately, never by adding spending funds.</li>
             <li>Emergency cover = liquid emergency-ready funds divided by essential monthly expenses.</li>
             <li>Financial health score blends cash flow, emergency cover, debt burden, savings rate, and net-worth trend.</li>
@@ -12915,7 +12932,7 @@ WR.ui = WR.ui || {};
       ['Previous shortfall', summary.previousShortfall],
       ['Total spending funds', summary.totalSpendingFunds],
       ['Everyday spending', summary.everydaySpending],
-      ['Left to spend', summary.leftToSpend],
+      ['Estimated left to spend', summary.leftToSpend],
       ['Emergency fund balance', summary.emergencyFundBalance],
       ['Emergency-ready funds', summary.emergencyReadyBalance],
       ['Essential monthly expenses', summary.essentialMonthlyExpenses],
@@ -13036,7 +13053,7 @@ WR.ui = WR.ui || {};
       form.dataset.task = button.dataset.aiTask;
       container.querySelector('#question-input').value = button.dataset.aiTask === 'review'
         ? 'Review this budget month against the previous month. Highlight changes supported by the numbers and practical next priorities. Mention any missing data.'
-        : 'Explain my base spending budget, total spending funds and Left to spend. What should I prioritise next based on these numbers?';
+        : 'Explain my base spending budget, total spending funds and estimated left to spend. What should I prioritise next based on these numbers?';
       form.requestSubmit();
     }));
     form.addEventListener('submit', async (e) => {
@@ -13972,7 +13989,7 @@ function tutorialSteps() {
     { title: 'Welcome to WealthRoute', message: "Let's get your money organised, one step at a time. You can explore each page as we go, or skip these messages and return to them in Settings.", route: '/dashboard', action: 'Open Dashboard' },
     { title: 'Start with income and payday', message: 'Add your income sources on Income. Set your usual payday in Settings, then use I\'ve been paid when your salary arrives. Your budget cycle follows your payday, not necessarily the calendar month.', route: '/income', action: 'Open Income' },
     { title: 'Plan your commitments', message: 'Add recurring bills on Fixed Expenses, planned variable costs on Budget, and balances and minimum payments on Debts. These commitments help calculate how much is available for everyday spending.', route: '/fixed-expenses', action: 'Open Fixed Expenses' },
-    { title: 'Track everyday spending', message: 'Record purchases on Transactions and check Left to spend. Choose Add funds in Spending budget for extra money, or Manage buffer for opening balances. Adding spending funds does not automatically withdraw money from Savings.', route: '/day-to-day', action: 'Open Transactions' },
+    { title: 'Track everyday spending', message: 'Record purchases on Transactions and check Estimated left to spend. Choose Add funds in Spending budget for extra money, or Manage buffer for opening balances. Adding spending funds does not automatically withdraw money from Savings.', route: '/day-to-day', action: 'Open Transactions' },
     { title: 'Build savings and track borrowing', message: 'Create savings pots and record emergency fund balances on Savings. If you borrow from a reserve, use Borrowing & Repayments and record repayments there so your balances stay accurate.', route: '/savings', action: 'Open Savings' },
     { title: 'See the bigger picture', message: 'Add assets and investments on Wealth, set targets on Goals, and review your monthly Reports. Dashboard balances are current; year-to-date totals are money flowing during the year. Empty figures become useful as you add your own records.', route: '/reports', action: 'Open Reports' },
   ];
@@ -14059,14 +14076,18 @@ async function ensureReleaseNotification() {
   const db = WR.account.getDb();
   const id = `release-${APP_RELEASE.version}`;
   const ref = api.doc(db, 'users', user.uid, 'notifications', id);
-  await api.setDoc(ref, {
-    id,
-    type: 'release',
-    title: APP_RELEASE.title,
-    message: APP_RELEASE.summary,
-    href: '/settings',
-    createdAt: new Date().toISOString(),
-  }, { merge: true });
+  await api.runTransaction(db, async transaction => {
+    if ((await transaction.get(ref)).exists()) return;
+    transaction.set(ref, {
+      id,
+      type: 'release',
+      title: APP_RELEASE.title,
+      message: APP_RELEASE.summary,
+      href: '/settings',
+      createdAt: new Date().toISOString(),
+      readAt: null,
+    });
+  });
 }
 
 function bootApp() {
