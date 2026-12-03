@@ -1740,16 +1740,18 @@ h3 { font-size: 0.95rem; font-weight: 600; margin: 1rem 0 0.5rem; }
 }
 .spending-funds > .day-disclosure { margin-top: 0.5rem; padding: 0.4rem 0; }
 .spending-funds > .day-disclosure > summary { font-size: 0.9rem; }
-.spending-funds .funding-entry-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) auto; align-items: end; gap: 0.75rem; }
-.funding-entry-form label { display: grid; gap: 0.4rem; min-width: 0; color: var(--muted); font-size: 0.82rem; }
+.inline-form.funding-entry-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin: 0; }
+.funding-entry-form label { display: grid; gap: 0.45rem; min-width: 0; color: var(--text); font-size: 0.84rem; font-weight: 600; }
 .funding-entry-form input { width: 100%; min-width: 0; min-height: 44px; }
 .app-sheet .funding-entry-form { grid-template-columns: minmax(0, 1fr); }
-.funding-sheet-actions { display: flex; justify-content: flex-end; margin-top: 0.25rem; }
-.funding-sheet-actions button { min-height: 44px; }
+.funding-sheet-note { margin: 0 0 1.25rem; padding: 0.85rem 1rem; border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border)); border-left: 3px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--accent) 6%, var(--panel)); color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
+#add-funds-sheet .app-sheet-heading { padding-inline: 1.25rem; }
+#add-funds-sheet .app-sheet-body { padding: 1rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); }
+.funding-sheet-actions { display: flex; justify-content: flex-end; margin-top: 0.15rem; }
+.funding-sheet-actions button { min-width: 11rem; min-height: 48px; }
 .spending-funds .stat-grid { gap: 0; margin-top: 0.5rem; }
 .spending-funds .stat { border: 0; border-radius: 0; background: transparent; padding: 0.75rem 1rem 0.75rem 0; box-shadow: none; }
 @media (max-width: 680px) {
-  .spending-funds .funding-entry-form { grid-template-columns: minmax(0, 1fr); }
   .spending-funds .spending-budget-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0.65rem; }
   .spending-budget-summary > div { padding: 0.7rem 0.65rem; }
   .spending-budget-summary dd { font-size: 1.1rem; }
@@ -1758,6 +1760,9 @@ h3 { font-size: 0.95rem; font-weight: 600; margin: 1rem 0 0.5rem; }
   .spending-budget-summary .budget-remaining dd { margin: 0; font-size: 1.2rem; text-align: right; }
   .spending-funds > .day-category-meter { margin-top: 0.45rem; }
   .spending-funds .stat-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 540px) {
+  .funding-sheet-actions button { width: 100%; }
 }
 .buffer-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
 .buffer-balance { min-width: 0; }
@@ -6616,6 +6621,7 @@ WR.ui = WR.ui || {};
       </div>
     </section>`;
   }
+  WR.ui.renderIncomeAllocation = renderIncomeAllocation;
 
   function getDashboardSetupSteps(snapshot) {
     return [
@@ -7608,7 +7614,7 @@ WR.ui = WR.ui || {};
         const date = today >= dates.start && today < dates.endExclusive ? today : dates.start;
         const maxDate = today < dates.endExclusive ? today : new Date(Date.parse(`${dates.endExclusive}T12:00:00Z`) - 86400000).toISOString().slice(0, 10);
         WR.ui.setHTML(body, `
-          <p class="fine-print">Money already available, not new earnings. Record savings withdrawals on Savings first. Adding funds here does not change savings or emergency balances.</p>
+          <p class="funding-sheet-note">This is money already available, not new income. Record savings withdrawals on Savings first. Adding funds here won’t change savings or emergency balances.</p>
           <form id="spending-funds-form" class="inline-form funding-entry-form">
             <label>Date<input name="date" type="date" value="${WR.ui.escapeText(date)}" min="${dates.start}" max="${maxDate}" required></label>
             <label>Source<input name="description" placeholder="Existing cash or recorded withdrawal" required></label>
@@ -7841,7 +7847,7 @@ WR.ui = WR.ui || {};
       <div class="stat-grid">
         <div class="stat"><span class="stat-label">Total income</span><span class="stat-value" id="income-total">${profile.baseCurrency} ${WR.ui.fmt(totalIncome)}</span></div>
       </div>
-      ${renderIncomeAllocation(totalIncome, profile.baseCurrency)}
+      ${WR.ui.renderIncomeAllocation(totalIncome, profile.baseCurrency)}
       <div class="income-payday">${WR.ui.renderPaydayReceipt(snapshot)}</div>
       <table class="data-table income-table">
         <thead><tr><th>Source</th><th>Amount (${profile.baseCurrency})</th><th>Frequency</th><th>Start month</th><th>End month</th><th>Advance</th><th>Savings taken</th><th></th></tr></thead>
