@@ -887,12 +887,12 @@ h3 { font-size: 0.95rem; font-weight: 600; margin: 1rem 0 0.5rem; }
 .dashboard-overview .position-card { grid-area: auto; }
 .dashboard-overview .hero-headline { border: 0; padding: 0; margin: 0 0 0.8rem; }
 .dashboard-overview .hero-value { font-size: 2.35rem; }
-.networth-breakdown { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.networth-breakdown > div { min-width: 0; padding-left: 0.75rem; border-left: 3px solid var(--accent); }
-.networth-breakdown > div:last-child { border-color: var(--danger); }
+.networth-breakdown { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+.networth-breakdown > div { min-width: 0; padding: 0.8rem 0.9rem; border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border)); border-left: 3px solid var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 5%, var(--panel)); }
+.networth-breakdown > div:last-child { border-color: color-mix(in srgb, var(--danger) 25%, var(--border)); border-left-color: var(--danger); background: color-mix(in srgb, var(--danger) 5%, var(--panel)); }
 .networth-breakdown .stat-value, .reserve-balances .stat-value { font: 600 1rem/1.5 var(--font-sans); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dashboard-overview .networth-breakdown .stat-value { white-space: normal; text-align: left; }
-.networth-date { margin: 0.7rem 0 0; font-size: 0.78rem; color: var(--muted); }
+.networth-date { margin: 1rem 0 0; font-size: 0.8rem; color: var(--muted); }
 .reserve-balances { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .reserve-card { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
 .reserve-card.emergency-card { --reserve-color: var(--accent); border-top: 2px solid var(--reserve-color); background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--reserve-color) 17%, transparent), transparent 62%), linear-gradient(135deg, color-mix(in srgb, var(--reserve-color) 6%, var(--panel)), var(--panel) 76%); }
@@ -1075,6 +1075,8 @@ h3 { font-size: 0.95rem; font-weight: 600; margin: 1rem 0 0.5rem; }
   .dashboard-overview > .position-card { grid-area: position; }
   .dashboard-overview > .reserve-balances { grid-area: reserves; }
   .dashboard-overview > .borrowing-card, .dashboard-overview > .borrowing-empty { grid-area: borrowing; }
+  .networth-breakdown { grid-template-columns: minmax(0, 1fr); gap: 0.65rem; }
+  .dashboard-overview > .position-card { padding: 1.15rem; }
 }
 
 .day-category-list { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; margin: 1rem 0 1.75rem; overflow: hidden; }
@@ -2508,7 +2510,7 @@ button, .dashboard-actions a { border-radius: var(--radius-control); }
   gap: var(--surface-gap);
 }
 .dashboard-overview .position-card .hero-value {
-  font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+  font-size: clamp(1.75rem, 3.2vw, 2.45rem);
 }
 .dashboard-overview > .budget-card {
   border-left: 3px solid var(--budget-color);
