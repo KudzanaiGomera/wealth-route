@@ -86,7 +86,7 @@ assert.throws(() => usernameContext.normalizeUsername('name\nwith newline'), /Us
 assert.throws(() => usernameContext.normalizeUsername('a'.repeat(31)), /Username must be 3-30 characters/);
 
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
-assert.match(serviceWorkerSource, /wealthroute-shell-v217/);
+assert.match(serviceWorkerSource, /wealthroute-shell-v218/);
 assert.doesNotMatch(html, /href="#\//, 'App navigation links must use clean paths.');
 assert.match(html, /\.position-card::before\s*\{[\s\S]*?repeating-radial-gradient/);
 assert.match(html, /\.position-card\s*\{[\s\S]*?color-mix\(in srgb, var\(--accent\)/);
@@ -1094,7 +1094,9 @@ assert.ok(functions.get('buildSnapshot').includes('F.calculateNetWorth(assets, i
 assert.ok(functions.get('refreshWealthSummary').includes('WR.financial.calculateWealth(assets, investments, savingsPots, emergencyFundContributions, exchangeRates, profile.baseCurrency)'));
 assert.ok(!functions.get('renderDashboard').includes('${fmt(s.annualSummary.totalWealth)}</span>'));
 assert.ok(!functions.get('renderDashboard').includes('${fmt(s.annualSummary.totalSavedAndInvested)}</span>'));
-assert.ok(functions.get('renderDashboard').includes('>Total wealth</span>'));
+assert.ok(functions.get('renderDashboard').includes('>Estimated Net Worth</span>'));
+assert.ok(functions.get('renderDashboard').includes('>Estimated total wealth</span>'));
+assert.ok(functions.get('refreshWealthSummary').includes('>Estimated total wealth</span>'));
 assert.ok(functions.get('renderDashboard').includes('aria-label="Year-to-date totals"'));
 assert.ok(functions.get('renderDashboard').includes('aria-label="Year-to-date overview"'));
 assert.ok(functions.get('renderDashboard').includes('class="annual-heading"'));
@@ -2708,14 +2710,14 @@ async function checkPaydayBudget() {
   paydayContext.WR.ui._paydayCycles = [];
   assert.ok(!functions.get('renderDashboard').includes('since last recorded snapshot'));
   assert.ok(functions.get('renderDashboard').includes("s.dayToDaySummary.currentBalance < 0 ? 'Estimated over budget by' : 'Estimated left to spend'"));
-  assert.ok(functions.get('renderDashboard').includes('aria-label="Net worth summary"'));
+  assert.ok(functions.get('renderDashboard').includes('aria-label="Estimated net worth summary"'));
   assert.ok(functions.get('renderDashboard').includes('${fmt(s.netWorth.totalAssets)}</span>'));
   assert.ok(functions.get('renderDashboard').includes('${fmt(s.netWorth.totalLiabilities)}</span>'));
   assert.ok(functions.get('renderDashboard').includes('aria-label="Budget period for ${escapeText(s.monthLabel)}"'));
   assert.ok(functions.get('renderDashboard').includes('<dl class="budget-spending-head" aria-label="Spending summary">'));
   assert.ok(functions.get('renderDashboard').includes('<dt>Spent</dt><dd class="budget-spent-value">${currency} ${fmt(budgetSpent)}</dd>'));
   assert.ok(functions.get('renderDashboard').includes("<dt>Budget</dt><dd>${monthlySurplus === 0 ? 'Not set'"));
-  assert.ok(functions.get('renderDashboard').includes('Included in total wealth and net worth'));
+  assert.ok(functions.get('renderDashboard').includes('Included in estimated total wealth and net worth'));
   assert.ok(functions.get('renderDashboard').includes('class="dashboard-card reserve-card emergency-card" aria-label="Emergency fund balance"'));
   assert.ok(functions.get('renderDashboard').includes('class="dashboard-card reserve-card savings-card" aria-label="Savings balance"'));
   assert.ok(functions.get('renderDashboard').includes('${fmt(Math.abs(s.dayToDaySummary.currentBalance))}</span>'));

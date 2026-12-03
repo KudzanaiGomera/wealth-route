@@ -67,9 +67,10 @@ need to clear the app cache manually.
 - **Recurring-spend review:** stable monthly charges are suggested after repeated history; nothing is added to budgets automatically.
 - **Budget-cycle reconciliation:** Financial Insights compares spending, balance left, top category, and prior-cycle change using your payday cycle.
 - **Wealth tables:** Assets and Investments render their shared sortable and filterable table controls.
-- **Total wealth and net worth:** Wealth automatically totals assets, investments,
-  active savings pots, and emergency fund balances. Dashboard net worth subtracts
-  outstanding debts from that same total. Archived savings pots are excluded;
+- **Estimated total wealth and net worth:** Wealth automatically totals assets,
+  investments, active savings pots, and emergency fund balances. Estimated
+  dashboard net worth subtracts outstanding debts from that same total.
+  Archived savings pots are excluded;
   returned emergency-fund borrowing no longer reduces the emergency balance.
   For an asset already tracked in a savings pot or emergency fund, set its
   **Counted in** source on Wealth to prevent counting the manual asset value twice.

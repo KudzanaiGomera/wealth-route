@@ -6934,13 +6934,13 @@ WR.ui = WR.ui || {};
       </header>
       <section class="position-summary-grid">
         <div class="dashboard-overview">
-        <article class="dashboard-card position-card" aria-label="Net worth summary">
+        <article class="dashboard-card position-card" aria-label="Estimated net worth summary">
           <div class="hero-headline">
-            <div class="balance-heading"><span class="stat-label">Net Worth</span><button type="button" class="visibility-toggle" data-balance-toggle aria-label="Hide dashboard balances" aria-pressed="false" title="Hide dashboard balances">${WR.ui.visibilityIcon(false)}</button></div>
+            <div class="balance-heading"><span class="stat-label">Estimated Net Worth</span><button type="button" class="visibility-toggle" data-balance-toggle aria-label="Hide dashboard balances" aria-pressed="false" title="Hide dashboard balances">${WR.ui.visibilityIcon(false)}</button></div>
             <span class="hero-value ${s.netWorth.netWorth < 0 ? 'negative' : ''}">${currency} ${fmt(s.netWorth.netWorth)}</span>
           </div>
           <div class="networth-breakdown">
-            <div><span class="stat-label">Total wealth</span><span class="stat-value">${currency} ${fmt(s.netWorth.totalAssets)}</span></div>
+            <div><span class="stat-label">Estimated total wealth</span><span class="stat-value">${currency} ${fmt(s.netWorth.totalAssets)}</span></div>
             <div><span class="stat-label">Debts</span><span class="stat-value">${currency} ${fmt(s.netWorth.totalLiabilities)}</span></div>
           </div>
           <p class="networth-date">As of ${escapeText(balancesAsOf)}</p>
@@ -6976,7 +6976,7 @@ WR.ui = WR.ui || {};
             <span class="stat-value ${s.activePotBalance < 0 ? 'negative' : ''}">${currency} ${fmt(s.activePotBalance)}</span>
             <p>Active savings pots</p>
           </article>
-          <small>Included in total wealth and net worth</small>
+          <small>Included in estimated total wealth and net worth</small>
         </div>
         ${s.reserveBorrowing.total > 0 ? `<article class="dashboard-card reserve-card borrowing-card" aria-label="Outstanding reserve borrowing">
           <h2 class="stat-label">Borrowed from Reserves</h2>
@@ -10104,12 +10104,12 @@ WR.ui = WR.ui || {};
     const currency = WR.ui.escapeText(profile.baseCurrency);
     WR.ui.setHTML(summary, `
       <div class="stat-grid">
-        <div class="stat"><span class="stat-label">Total wealth</span><span class="stat-value">${currency} ${WR.ui.fmt(wealth.totalWealth)}</span></div>
+        <div class="stat"><span class="stat-label">Estimated total wealth</span><span class="stat-value">${currency} ${WR.ui.fmt(wealth.totalWealth)}</span></div>
       </div>
-      <div class="stat-grid" aria-label="Total wealth breakdown">
+      <div class="stat-grid" aria-label="Estimated total wealth breakdown">
         ${[['Assets', wealth.assetsTotal], ['Investments', wealth.investmentsTotal], ['Savings pots', wealth.savingsTotal], ['Emergency Fund', wealth.emergencyFundTotal]].map(([label, value]) => `<div class="stat"><span class="stat-label">${label}</span><span class="stat-value">${currency} ${WR.ui.fmt(value)}</span></div>`).join('')}
       </div>
-      <p class="fine-print">Total wealth includes assets, investments, active savings pots, and emergency funds. Net worth subtracts outstanding debts.</p>
+      <p class="fine-print">Estimated total wealth includes assets, investments, active savings pots, and emergency funds. Estimated net worth subtracts outstanding debts.</p>
       ${wealth.unconvertedItems.length > 0 ? `<p class="warning">Missing or invalid exchange rate for: ${wealth.unconvertedItems.map(item => WR.ui.escapeText(item.name)).join(', ')} &mdash; excluded from this total.</p>` : ''}
     `);
   }
